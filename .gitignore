@@ -10,3 +10,7 @@ coverage/
 
 # Synthetic eval: downloaded 3D models (re-fetch with scripts/fetch_models.ts)
 eval/synthetic/models/
+
+# Playwright
+test-results/
+playwright-report/
