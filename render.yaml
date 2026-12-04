@@ -1,0 +1,16 @@
+# Render Blueprint: New → Blueprint → select this repo.
+services:
+  - type: web
+    name: vanpack-3d
+    runtime: docker
+    plan: free
+    region: frankfurt # closest Render region to the UK
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: GEMINI_API_KEY
+        sync: false # secret: you enter it in the Render dashboard; never committed
+      - key: DAILY_GEMINI_CALLS
+        value: "100"
+      - key: RATE_LIMIT_PER_MIN
+        value: "10"

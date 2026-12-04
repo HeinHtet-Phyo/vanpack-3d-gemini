@@ -1,0 +1,14 @@
+{
+  "generated_by": "docker run --memory=512m (manual measurement, see README 'Deploy')",
+  "date": "2026-12-04",
+  "image": "vanpack-3d:local (node:22-slim, multi-stage, non-root user 'node')",
+  "image_size_mb": 410,
+  "memory_limit_mib": 512,
+  "startup_to_healthy_s": 0.77,
+  "rss_idle_mib": 85.6,
+  "rss_after_load_mib": 98.9,
+  "load": "100 × (GET /, GET /health, POST detect-items in demo mode) + 5 × each JS/CSS asset + 5 × 7 MB JSON bodies",
+  "rss_after_e2e_suite_mib": 83.6,
+  "oom_killed": false,
+  "note": "Demo mode (no GEMINI_API_KEY). Gemini calls add little server memory: the server only forwards one photo at a time."
+}
