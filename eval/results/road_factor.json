@@ -1,0 +1,283 @@
+{
+  "generated_by": "scripts/calibrate_road_factor.ts",
+  "method": "Straight-line (haversine) distance between postcodes.io centroids vs OSRM demo-server driving distance (OpenStreetMap). Fitted factor = median road/straight ratio over all pairs.",
+  "data_credits": "Routes © OpenStreetMap contributors (ODbL) via the OSRM demo server; postcode coordinates from postcodes.io (Contains OS data © Crown copyright and database right; Royal Mail data).",
+  "pairs": 30,
+  "median_ratio": {
+    "all": 1.21,
+    "london": 1.23,
+    "long": 1.17
+  },
+  "old_factor": {
+    "factor": 1.3,
+    "all": {
+      "median_abs_pct_error": 9.34,
+      "p90_abs_pct_error": 17.4
+    },
+    "london": {
+      "median_abs_pct_error": 9.16,
+      "p90_abs_pct_error": 17.95
+    },
+    "long": {
+      "median_abs_pct_error": 11.41,
+      "p90_abs_pct_error": 15.49
+    }
+  },
+  "fitted_factor": {
+    "factor": 1.21,
+    "all": {
+      "median_abs_pct_error": 5.32,
+      "p90_abs_pct_error": 13.27
+    },
+    "london": {
+      "median_abs_pct_error": 5.32,
+      "p90_abs_pct_error": 15.26
+    },
+    "long": {
+      "median_abs_pct_error": 4.86,
+      "p90_abs_pct_error": 7.49
+    }
+  },
+  "rows": [
+    {
+      "from": "SW7 2AZ",
+      "to": "E2 8AA",
+      "kind": "london",
+      "straight_mi": 4.79,
+      "road_mi": 5.26,
+      "ratio": 1.1
+    },
+    {
+      "from": "HA9 0WS",
+      "to": "SE1 7PB",
+      "kind": "london",
+      "straight_mi": 7.87,
+      "road_mi": 12.16,
+      "ratio": 1.55
+    },
+    {
+      "from": "N1 9GU",
+      "to": "SW11 1AA",
+      "kind": "london",
+      "straight_mi": 5.2,
+      "road_mi": 7.24,
+      "ratio": 1.39
+    },
+    {
+      "from": "E14 5AH",
+      "to": "W12 7GF",
+      "kind": "london",
+      "straight_mi": 8.81,
+      "road_mi": 11.43,
+      "ratio": 1.3
+    },
+    {
+      "from": "NW1 8NH",
+      "to": "SE15 5BA",
+      "kind": "london",
+      "straight_mi": 5.6,
+      "road_mi": 6.98,
+      "ratio": 1.25
+    },
+    {
+      "from": "SW2 1RW",
+      "to": "N16 0BH",
+      "kind": "london",
+      "straight_mi": 7.31,
+      "road_mi": 8.69,
+      "ratio": 1.19
+    },
+    {
+      "from": "E17 4QS",
+      "to": "SW19 5AE",
+      "kind": "london",
+      "straight_mi": 14.47,
+      "road_mi": 17.77,
+      "ratio": 1.23
+    },
+    {
+      "from": "W2 1HB",
+      "to": "E1 6AN",
+      "kind": "london",
+      "straight_mi": 4.23,
+      "road_mi": 5.29,
+      "ratio": 1.25
+    },
+    {
+      "from": "SE10 9NF",
+      "to": "NW3 1TN",
+      "kind": "london",
+      "straight_mi": 8.95,
+      "road_mi": 10.39,
+      "ratio": 1.16
+    },
+    {
+      "from": "CR0 1NX",
+      "to": "N22 7AY",
+      "kind": "london",
+      "straight_mi": 15.41,
+      "road_mi": 17.76,
+      "ratio": 1.15
+    },
+    {
+      "from": "TW9 1EH",
+      "to": "E15 1DA",
+      "kind": "london",
+      "straight_mi": 14.29,
+      "road_mi": 15.75,
+      "ratio": 1.1
+    },
+    {
+      "from": "NW10 4UR",
+      "to": "SE6 4RU",
+      "kind": "london",
+      "straight_mi": 11.52,
+      "road_mi": 14.68,
+      "ratio": 1.28
+    },
+    {
+      "from": "SW6 1HS",
+      "to": "N4 2DE",
+      "kind": "london",
+      "straight_mi": 6.87,
+      "road_mi": 7.95,
+      "ratio": 1.16
+    },
+    {
+      "from": "E8 3RL",
+      "to": "SW9 8BQ",
+      "kind": "london",
+      "straight_mi": 5.62,
+      "road_mi": 6.44,
+      "ratio": 1.15
+    },
+    {
+      "from": "W5 5DB",
+      "to": "WC1H 0AJ",
+      "kind": "london",
+      "straight_mi": 7.47,
+      "road_mi": 8.68,
+      "ratio": 1.16
+    },
+    {
+      "from": "SE1 9SG",
+      "to": "NW6 7RT",
+      "kind": "london",
+      "straight_mi": 5.52,
+      "road_mi": 7,
+      "ratio": 1.27
+    },
+    {
+      "from": "N19 5DB",
+      "to": "SW17 0QT",
+      "kind": "london",
+      "straight_mi": 9.57,
+      "road_mi": 13.06,
+      "ratio": 1.37
+    },
+    {
+      "from": "E3 4AE",
+      "to": "W6 9JT",
+      "kind": "london",
+      "straight_mi": 9.32,
+      "road_mi": 10.32,
+      "ratio": 1.11
+    },
+    {
+      "from": "SW1V 3EN",
+      "to": "E9 7HU",
+      "kind": "london",
+      "straight_mi": 5.03,
+      "road_mi": 6.21,
+      "ratio": 1.24
+    },
+    {
+      "from": "BR1 1HN",
+      "to": "N7 6PA",
+      "kind": "london",
+      "straight_mi": 12.13,
+      "road_mi": 17.32,
+      "ratio": 1.43
+    },
+    {
+      "from": "HA1 2TS",
+      "to": "SW4 7AA",
+      "kind": "london",
+      "straight_mi": 11.96,
+      "road_mi": 14.5,
+      "ratio": 1.21
+    },
+    {
+      "from": "IG1 1LA",
+      "to": "SE16 4DG",
+      "kind": "london",
+      "straight_mi": 7.39,
+      "road_mi": 10.31,
+      "ratio": 1.4
+    },
+    {
+      "from": "EN1 3EA",
+      "to": "SW12 9AA",
+      "kind": "london",
+      "straight_mi": 15.1,
+      "road_mi": 26.09,
+      "ratio": 1.73
+    },
+    {
+      "from": "UB8 1JX",
+      "to": "E1 4NS",
+      "kind": "london",
+      "straight_mi": 18.97,
+      "road_mi": 21.34,
+      "ratio": 1.12
+    },
+    {
+      "from": "SW7 2AZ",
+      "to": "CB2 1TN",
+      "kind": "long",
+      "straight_mi": 50.37,
+      "road_mi": 59.9,
+      "ratio": 1.19
+    },
+    {
+      "from": "E2 8AA",
+      "to": "BS1 4DJ",
+      "kind": "long",
+      "straight_mi": 108.48,
+      "road_mi": 122.11,
+      "ratio": 1.13
+    },
+    {
+      "from": "N1 9GU",
+      "to": "OX1 2JD",
+      "kind": "long",
+      "straight_mi": 51.26,
+      "road_mi": 58.71,
+      "ratio": 1.15
+    },
+    {
+      "from": "SE1 7PB",
+      "to": "BN1 1AE",
+      "kind": "long",
+      "straight_mi": 47.03,
+      "road_mi": 53.54,
+      "ratio": 1.14
+    },
+    {
+      "from": "W12 7GF",
+      "to": "M1 1AD",
+      "kind": "long",
+      "straight_mi": 160.88,
+      "road_mi": 202.92,
+      "ratio": 1.26
+    },
+    {
+      "from": "NW1 8NH",
+      "to": "RG1 1JX",
+      "kind": "long",
+      "straight_mi": 36.13,
+      "road_mi": 43.73,
+      "ratio": 1.21
+    }
+  ]
+}
