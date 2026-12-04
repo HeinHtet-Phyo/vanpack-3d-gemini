@@ -58,12 +58,12 @@ const TOUR_STAGES: TourStage[] = [
   {
     stepNum: 2,
     caption:
-      'STAGE 2/4 (2 YOUR MOVE) · UK postcodes (SW7 2AZ → E2 8AA) looked up via postcodes.io (×1.3 road miles) + stairs, helpers & London Congestion Charge.',
+      'STAGE 2/4 (2 YOUR MOVE) · UK postcodes (SW7 2AZ → E2 8AA) looked up via postcodes.io (× 1.21 road factor) + TfL Congestion Charge boundary, DfT borough speeds, stairs and helpers.',
   },
   {
     stepNum: 3,
     caption:
-      'STAGE 3/4 (3 YOUR ANSWER) · Code proves the Medium Van (£65/day) fits 100% in 1 trip, saving £30/day vs a Luton and beating 2 trips in a Small Van!',
+      'STAGE 3/4 (3 YOUR ANSWER) · Code proves the Small Van (Transit Connect L2) fits 100% in 1 trip, while the Micro Van fails: the 190cm mattress is longer than its 181cm floor.',
   },
   {
     stepNum: 3,
@@ -73,7 +73,7 @@ const TOUR_STAGES: TourStage[] = [
 ];
 
 export default function App() {
-  // Inventory state initialized with Studio Move demo so judges immediately see the £30 savings path
+  // Inventory state initialized with the Studio Move demo so the answer is visible straight away
   const [items, setItems] = useState<InventoryItem[]>(() =>
     getSmallStudioDemoItems()
   );
@@ -525,7 +525,7 @@ export default function App() {
                               ▶ Studio Move (15 items)
                             </div>
                             <div className="text-[#2F6B3A] font-bold">
-                              Small van fails · Medium van passes · Saves £30 vs Luton
+                              Micro van fails · Small van passes · 1.9 m³
                             </div>
                           </button>
 

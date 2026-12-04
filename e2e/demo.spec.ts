@@ -16,23 +16,25 @@ async function loadStudioDemo(page: Page) {
   await page.getByRole('button', { name: /Studio Move \(15 items\)/ }).click();
 }
 
-test('demo flow: Small Studio Flat → Medium van passes → load animation → cost', async ({ page }) => {
+test('demo flow: Small Studio Flat → Small van passes → load animation → cost', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
 
   await loadStudioDemo(page);
 
-  // Answer: Small fails, Medium recommended, all 6 checks pass
-  await expect(page.getByText(/BOOK THE MEDIUM VAN/)).toBeVisible();
-  await expect(page.getByText(/SMALL VAN FAILS \(2 LEFTOVERS\)/)).toBeVisible();
+  // Answer: Micro fails (mattress longer than its floor), Small recommended, all 6 checks pass
+  await expect(page.getByText(/BOOK THE SMALL VAN/)).toBeVisible();
+  await expect(page.getByText(/MICRO VAN FAILS \(2 LEFTOVERS\)/)).toBeVisible();
   await expect(page.getByText(/ALL 6 CHECKS PASSED/)).toBeVisible();
-  await shot(page, '2-answer', page.locator('.manifest-sheet', { has: page.getByText(/BOOK THE MEDIUM VAN/) }).first());
+  await shot(page, '2-answer', page.locator('.manifest-sheet', { has: page.getByText(/BOOK THE SMALL VAN/) }).first());
 
   // Cost: itemised receipt whose total matches the headline
   const total = page.getByText('TOTAL MOVE COST').first();
   await total.scrollIntoViewIfNeeded();
   await expect(total).toBeVisible();
-  await expect(page.getByText(/£93 TOTAL/)).toBeVisible();
+  await expect(page.getByText(/£91 TOTAL/)).toBeVisible();
+  // Part E: the receipt says it is an estimate and when the rates were checked
+  await expect(page.getByTestId('estimate-notice')).toContainText('This is an estimate. Rates checked 4 Dec 2026');
   await shot(page, '3-receipt', page.locator('div', { has: page.getByText('ITEMISED TILL RECEIPT') }).filter({ has: page.getByText('TOTAL MOVE COST') }).last());
 
   // 3D loading animation: auto-plays; step through to the end
@@ -64,12 +66,12 @@ test('demo flow: Small Studio Flat → Medium van passes → load animation → 
 
 test('postcodes HA9 0WS → SE1 7PB auto-suggest the Congestion Charge', async ({ page }) => {
   // Stub postcodes.io so the test is deterministic and offline-safe.
-  const coords: Record<string, [number, number]> = { 'HA9%200WS': [51.556, -0.2795], 'SE1%207PB': [51.5033, -0.1145] };
+  const coords: Record<string, [number, number, string]> = { 'HA9%200WS': [51.55669, -0.27964, 'Brent'], 'SE1%207PB': [51.50197, -0.119, 'Lambeth'] };
   await page.route('https://api.postcodes.io/postcodes/**', (route) => {
     const key = route.request().url().split('/postcodes/')[1];
     const c = coords[key];
     return c
-      ? route.fulfill({ json: { status: 200, result: { latitude: c[0], longitude: c[1] } } })
+      ? route.fulfill({ json: { status: 200, result: { latitude: c[0], longitude: c[1], admin_district: c[2] } } })
       : route.fulfill({ status: 404, json: { status: 404 } });
   });
 
@@ -81,5 +83,28 @@ test('postcodes HA9 0WS → SE1 7PB auto-suggest the Congestion Charge', async (
   await to.fill('SE1 7PB');
   await to.blur();
   await expect(page.getByRole('checkbox', { name: /Congestion Charge zone/ })).toBeChecked();
+  await expect(page.getByText(/TfL boundary: HA9 0WS outside, SE1 7PB inside/)).toBeVisible();
   await shot(page, '5-your-move');
+
+  // Every default rate shows its source and the date it was checked
+  await page.getByRole('button', { name: /Details ▾ \(Show Deterministic Cost Formulas/ }).click();
+  const sources = page.getByTestId('rate-sources');
+  await expect(sources).toContainText('RATES CHECKED 4 DEC 2026');
+  await expect(sources).toContainText('DESNZ weekly road fuel prices');
+});
+
+test('postcodes N1 9GU → SE16 4DG: partly-inside districts are resolved by the real boundary (no charge)', async ({ page }) => {
+  const coords: Record<string, [number, number, string]> = { 'N1%209GU': [51.53491, -0.12167, 'Islington'], 'SE16%204DG': [51.49397, -0.06191, 'Southwark'] };
+  await page.route('https://api.postcodes.io/postcodes/**', (route) => {
+    const c = coords[route.request().url().split('/postcodes/')[1]];
+    return c ? route.fulfill({ json: { status: 200, result: { latitude: c[0], longitude: c[1], admin_district: c[2] } } }) : route.fulfill({ status: 404, json: { status: 404 } });
+  });
+  await loadStudioDemo(page);
+  await page.getByRole('button', { name: /2 (YOUR )?MOVE/ }).click();
+  await page.getByPlaceholder('e.g. SW7 2AZ').fill('N1 9GU');
+  const to = page.getByPlaceholder('e.g. E2 8AA');
+  await to.fill('SE16 4DG');
+  await to.blur();
+  await expect(page.getByText(/TfL boundary: N1 9GU outside, SE16 4DG outside/)).toBeVisible();
+  await expect(page.getByRole('checkbox', { name: /Congestion Charge zone/ })).not.toBeChecked();
 });

@@ -228,8 +228,9 @@ export function getDemoMoveItems(): InventoryItem[] {
 
 /**
  * Generates the "Small Studio Move" demo inventory dataset (8 distinct rows, 15 physical pieces).
- * Specifically sized so a Small van fails (2 leftovers) and a Medium van fits everything comfortably,
- * demonstrating £30 saved compared with booking a Luton van.
+ * A small student studio (15 pieces, 1.9 m³). With the Dec 2026 fleet the Micro van (Berlingo,
+ * 181 cm floor) fails because the 190 cm mattress and 195 cm bed frame are longer than its floor,
+ * and the Small van (Transit Connect L2, 215 cm floor) fits everything.
  */
 export function getSmallStudioDemoItems(): InventoryItem[] {
   return [
@@ -246,7 +247,7 @@ export function getSmallStudioDemoItems(): InventoryItem[] {
       can_stack_on_top: true,
       can_rotate: true,
       confidence: 0.98,
-      reasoning_short: 'UK standard 3ft single mattress (90x190cm). Fits flat in Medium van (255cm floor).',
+      reasoning_short: 'UK standard 3ft single mattress (90x190cm). Fits flat in a Small van (215cm floor).',
     },
     {
       id: 'studio-item-2',

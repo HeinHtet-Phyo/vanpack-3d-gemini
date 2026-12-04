@@ -1091,7 +1091,7 @@ export const Scene3D: React.FC<Scene3DProps> = ({
               <button
                 onClick={onLoadStudioDemo}
                 className="btn-manifest px-2.5 py-1.5 text-[11px] font-mono font-bold uppercase cursor-pointer"
-                title="Load Small Studio Move (£30 saved vs Luton)"
+                title="Load Small Studio Move (Micro van fails, Small van passes)"
               >
                 Studio Move
               </button>

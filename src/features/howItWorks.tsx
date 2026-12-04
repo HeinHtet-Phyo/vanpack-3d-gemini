@@ -136,9 +136,9 @@ const BLUEPRINT_NODES: BlueprintNode[] = [
     badge: 'DETERMINISTIC CODE',
     runner: 'calculateVanTotalCost() + postcodes.io UK API (costEngine.ts)',
     whatItDoes:
-      'Looks up UK postcodes via postcodes.io (straight-line × 1.3 road miles), confirms multi-trip counts by re-running the packer on leftovers, and calculates exact hire, fuel, congestion, stairs labour, and total cost.',
+      'Looks up UK postcodes via postcodes.io (straight-line × 1.21 road factor, fitted against OpenStreetMap routes), checks the TfL Congestion Charge boundary, proves multi-trip counts by re-packing the leftovers, and calculates exact hire, fuel, congestion, stairs labour, and total cost.',
     whyRationale:
-      'Why calculate total move cost in code? A Small van looks £15/day cheaper than a Medium van, but needing 2 trips doubles driving miles and time — deterministic code proves the true cheapest choice.',
+      'Why calculate total move cost in code? A smaller van looks cheaper per day, but a second trip adds driving miles and hours: deterministic code shows the real cash and time difference so you can choose the true cheapest choice.',
     codeFile: 'src/features/costEngine.ts',
     icon: <Calculator className="w-4 h-4" />,
   },

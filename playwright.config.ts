@@ -20,5 +20,13 @@ export default defineConfig({
   ],
   webServer: process.env.BASE_URL
     ? undefined
-    : { command: 'npm run build && PORT=4173 npm start', url: `${BASE_URL}/health`, reuseExistingServer: !process.env.CI, timeout: 180_000 },
+    : {
+        command: 'npm run build && PORT=4173 npm start',
+        url: `${BASE_URL}/health`,
+        reuseExistingServer: false,
+        timeout: 180_000,
+        // Always demo mode: an empty key stops dotenv loading a real one from .env, so local test
+        // runs never spend Gemini quota (the free tier allows 20 calls per model per day).
+        env: { GEMINI_API_KEY: '' },
+      },
 });

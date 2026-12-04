@@ -9,9 +9,10 @@ import {
   FloorLevel,
   HelperOption,
   lookupPostcodeDistanceMiles,
-  isCentralLondonCongestionPostcode,
+  congestionZoneFromPostcode,
 } from './costEngine';
 import { VanPreset } from '../types';
+import { UK_RATES, RATES_CHECKED_DATE, SPEED_SOURCE, LOADING_ASSUMPTIONS } from '../config/ukRates';
 import {
   MapPin,
   Calendar,
@@ -62,16 +63,25 @@ export const YourMove: React.FC<YourMoveProps> = ({
 }) => {
   const [isLookingUpPostcode, setIsLookingUpPostcode] = useState(false);
   const [postcodeStatus, setPostcodeStatus] = useState<string | null>(
-    `postcodes.io: ${moveConfig.distanceMiles} miles (straight-line × 1.3 road factor)`
+    `postcodes.io: ${moveConfig.distanceMiles} miles (straight-line × ${UK_RATES.roadFactor.value} road factor)`
   );
+  const [zoneNote, setZoneNote] = useState<string>('SW7 2AZ and E2 8AA are both outside the zone (TfL boundary)');
   const [postcodeError, setPostcodeError] = useState<string | null>(null);
   const [showDetails, setShowDetails] = useState(false);
 
-  // Auto-suggest Congestion Charge when From/To postcodes change
+  // Quick first guess from the postcode district while typing; replaced by the exact TfL boundary
+  // check as soon as postcodes.io returns coordinates (handlePostcodeLookup).
   useEffect(() => {
-    const suggested =
-      isCentralLondonCongestionPostcode(moveConfig.fromPostcode) ||
-      isCentralLondonCongestionPostcode(moveConfig.toPostcode);
+    const a = congestionZoneFromPostcode(moveConfig.fromPostcode);
+    const b = congestionZoneFromPostcode(moveConfig.toPostcode);
+    const suggested = a === 'inside' || b === 'inside';
+    setZoneNote(
+      suggested
+        ? 'Postcode district is fully inside the zone'
+        : a === 'maybe' || b === 'maybe'
+          ? 'Postcode district is partly inside the zone: checking the exact address…'
+          : 'Postcode districts are outside the zone'
+    );
     onChangeMoveConfig((prev) => ({
       ...prev,
       inCongestionZone: suggested,
@@ -89,13 +99,19 @@ export const YourMove: React.FC<YourMoveProps> = ({
     setIsLookingUpPostcode(false);
 
     if (result.success && typeof result.roadMiles === 'number') {
+      const inZone = Boolean(result.fromInZone || result.toInZone);
       onChangeMoveConfig((prev) => ({
         ...prev,
         distanceMiles: result.roadMiles!,
         distanceSource: 'postcodes.io',
+        inCongestionZone: inZone,
+        congestionAutoSuggested: inZone,
+        ...(result.speedMph ? { drivingSpeedMph: result.speedMph, speedNote: result.speedNote || '' } : {}),
       }));
+      const where = (pc: string, inside?: boolean) => `${pc.toUpperCase()} ${inside ? 'inside' : 'outside'}`;
+      setZoneNote(`TfL boundary: ${where(moveConfig.fromPostcode, result.fromInZone)}, ${where(moveConfig.toPostcode, result.toInZone)}`);
       setPostcodeStatus(
-        `✓ Verified via postcodes.io: ${result.straightLineMiles} mi straight-line × 1.3 = ${result.roadMiles} driving miles`
+        `✓ postcodes.io: ${result.straightLineMiles} mi straight-line × ${UK_RATES.roadFactor.value} = ${result.roadMiles} driving miles · ${result.speedMph} mph average (${result.speedNote})`
       );
     } else {
       setPostcodeError(
@@ -309,9 +325,10 @@ export const YourMove: React.FC<YourMoveProps> = ({
                   Driving into the London Congestion Charge zone? (+£{moveConfig.congestionChargePerDayGbp}/day)
                 </div>
                 <div className="text-xs font-mono text-[#1B1A17]/75 mt-0.5">
-                  {moveConfig.congestionAutoSuggested
-                    ? 'Auto-suggested YES from central London postcode (EC/WC/W1/SW1/SE1/E1/N1/NW1) · check current TfL rate'
-                    : 'Auto-suggested NO from postcode · check current TfL rate'}
+                  {zoneNote} · charged Mon–Fri 7am–6pm and weekends/bank holidays 12–6pm · you can override this · check TfL before you go
+                </div>
+                <div className="text-[11px] font-mono text-[#1B1A17]/65 mt-0.5">
+                  ULEZ: most hire vans are compliant; a non-compliant van pays £{UK_RATES.ulezCharge.value}/day. Check the van&apos;s reg on TfL.
                 </div>
               </div>
             </label>
@@ -555,22 +572,22 @@ export const YourMove: React.FC<YourMoveProps> = ({
                 </div>
                 <ul className="space-y-1.5 text-[#1B1A17]">
                   <li>
-                    • <strong>Distance:</strong> postcodes.io lat/long Haversine straight-line distance × <code>1.3</code> road factor = driving miles.
+                    • <strong>Distance:</strong> postcodes.io lat/long straight-line distance × <code>{UK_RATES.roadFactor.value}</code> road factor (fitted against OpenStreetMap driving routes) = driving miles.
                   </li>
                   <li>
-                    • <strong>Trips needed:</strong> <code>1</code> if everything fits in 1 load; otherwise <code>ceil(total volume ÷ (van volume × 0.65))</code>, confirmed by re-running the 3D packer on the leftovers.
+                    • <strong>Trips needed:</strong> proven by the 3D packer: load what fits, re-pack the leftovers into an empty van, repeat until everything is placed.
                   </li>
                   <li>
-                    • <strong>Driving miles:</strong> <code>(trips × 2 − 1) × move distance + 10</code> miles to collect and return the van.
+                    • <strong>Driving miles:</strong> <code>(trips × 2 − 1) × move distance + {LOADING_ASSUMPTIONS.depotMiles}</code> miles to collect and return the van.
                   </li>
                   <li>
                     • <strong>Fuel:</strong> <code>miles ÷ mpg × 4.546 litres × diesel price (£/L)</code>.
                   </li>
                   <li>
-                    • <strong>Hire:</strong> <code>day rate × days</code> (1 day; 2 days if total time &gt; 9 hours) + weekend surcharge (+15%).
+                    • <strong>Hire:</strong> <code>day rate × hire days</code>, one hire day per {LOADING_ASSUMPTIONS.hoursPerHireDay} hours of total job time, + weekend surcharge. Extra trips on the same day add fuel and time, not another day&apos;s hire.
                   </li>
                   <li>
-                    • <strong>Labour time:</strong> <code>loading + driving (at 18 mph London avg) + unloading</code>. Loading minutes = <code>Σ per item (box 1.5 min, furniture 5 min, heavy appliance 8 min) × stairs factor</code> (+25% per floor without lift).
+                    • <strong>Labour time:</strong> <code>loading + driving + unloading</code>. Driving at {moveConfig.drivingSpeedMph} mph ({moveConfig.speedNote}). Loading minutes = <code>Σ per item (box {LOADING_ASSUMPTIONS.boxMinutes} min, furniture {LOADING_ASSUMPTIONS.furnitureMinutes} min, heavy/appliance {LOADING_ASSUMPTIONS.heavyMinutes} min) × stairs factor</code> (+{LOADING_ASSUMPTIONS.stairsFactorPerFloor * 100}% per floor without a lift). These are assumptions (docs/assumptions.md).
                   </li>
                 </ul>
               </div>
@@ -590,7 +607,7 @@ export const YourMove: React.FC<YourMoveProps> = ({
                     onChange={(e) =>
                       onChangeMoveConfig((prev) => ({
                         ...prev,
-                        dieselPricePerLitreGbp: Number(e.target.value) || 1.45,
+                        dieselPricePerLitreGbp: Number(e.target.value) || UK_RATES.diesel.value,
                       }))
                     }
                     className="w-full bg-[#EBE3D5] border border-[#1B1A17] px-2 py-1.5 font-bold"
@@ -647,7 +664,84 @@ export const YourMove: React.FC<YourMoveProps> = ({
                     onChange={(e) =>
                       onChangeMoveConfig((prev) => ({
                         ...prev,
-                        moverHourlyRateGbp: Number(e.target.value) || 30,
+                        moverHourlyRateGbp: Number(e.target.value) || UK_RATES.moverHourly.value,
+                      }))
+                    }
+                    className="w-full bg-[#EBE3D5] border border-[#1B1A17] px-2 py-1.5 font-bold"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-bold uppercase mb-1">
+                    Driving speed (mph)
+                  </label>
+                  <input
+                    type="number"
+                    step={0.5}
+                    min={3}
+                    max={70}
+                    value={moveConfig.drivingSpeedMph}
+                    onChange={(e) =>
+                      onChangeMoveConfig((prev) => ({
+                        ...prev,
+                        drivingSpeedMph: Number(e.target.value) || SPEED_SOURCE.greaterLondonMph,
+                        speedNote: 'edited by you',
+                      }))
+                    }
+                    className="w-full bg-[#EBE3D5] border border-[#1B1A17] px-2 py-1.5 font-bold"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-bold uppercase mb-1">
+                    Congestion Charge (£/day)
+                  </label>
+                  <input
+                    type="number"
+                    step={0.5}
+                    min={0}
+                    max={100}
+                    value={moveConfig.congestionChargePerDayGbp}
+                    onChange={(e) =>
+                      onChangeMoveConfig((prev) => ({
+                        ...prev,
+                        congestionChargePerDayGbp: Number(e.target.value) || 0,
+                      }))
+                    }
+                    className="w-full bg-[#EBE3D5] border border-[#1B1A17] px-2 py-1.5 font-bold"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-bold uppercase mb-1">
+                    Parking suspension (£)
+                  </label>
+                  <input
+                    type="number"
+                    step={5}
+                    min={0}
+                    max={500}
+                    value={moveConfig.parkingSuspensionFeeGbp}
+                    onChange={(e) =>
+                      onChangeMoveConfig((prev) => ({
+                        ...prev,
+                        parkingSuspensionFeeGbp: Number(e.target.value) || 0,
+                      }))
+                    }
+                    className="w-full bg-[#EBE3D5] border border-[#1B1A17] px-2 py-1.5 font-bold"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] font-bold uppercase mb-1">
+                    Box price (£ each)
+                  </label>
+                  <input
+                    type="number"
+                    step={0.1}
+                    min={0}
+                    max={20}
+                    value={moveConfig.boxUnitPriceGbp}
+                    onChange={(e) =>
+                      onChangeMoveConfig((prev) => ({
+                        ...prev,
+                        boxUnitPriceGbp: Number(e.target.value) || 0,
                       }))
                     }
                     className="w-full bg-[#EBE3D5] border border-[#1B1A17] px-2 py-1.5 font-bold"
@@ -655,11 +749,45 @@ export const YourMove: React.FC<YourMoveProps> = ({
                 </div>
               </div>
 
+              {/* Where every default comes from */}
+              <div className="space-y-2 pt-2 border-t border-[#1B1A17]/20" data-testid="rate-sources">
+                <div className="font-bold uppercase text-[#9C7444]">
+                  RATES CHECKED {RATES_CHECKED_DATE.toUpperCase()} · SOURCES (TYPICAL VALUES, EDITABLE)
+                </div>
+                <ul className="space-y-1 text-[11px] text-[#1B1A17]/85">
+                  {Object.values(UK_RATES).map((r) => (
+                    <li key={r.label}>
+                      • <strong>{r.label}:</strong> {r.value} {r.unit} ({r.kind}).{' '}
+                      {r.url ? (
+                        <a href={r.url} target="_blank" rel="noopener noreferrer" className="underline">
+                          {r.source}
+                        </a>
+                      ) : (
+                        r.source
+                      )}
+                    </li>
+                  ))}
+                  <li>
+                    • <strong>Driving speed:</strong>{' '}
+                    <a href={SPEED_SOURCE.url} target="_blank" rel="noopener noreferrer" className="underline">
+                      {SPEED_SOURCE.label}
+                    </a>{' '}
+                    (borough of each end; {SPEED_SOURCE.englandMph} mph outside London).
+                  </li>
+                  <li>
+                    • <strong>Congestion Charge zone:</strong> TfL boundary data (Powered by TfL Open Data; contains OS data © Crown copyright and database rights).
+                  </li>
+                  <li>
+                    • <strong>Van sizes and day rates:</strong> manufacturer spec sheets and UK hire-company pages; hover a van below for its source.
+                  </li>
+                </ul>
+              </div>
+
               {/* Editable example day rates for all 10 vans */}
               <div className="space-y-2 pt-2 border-t border-[#1B1A17]/20">
                 <div className="flex items-center justify-between">
                   <span className="font-bold uppercase text-[#9C7444]">
-                    10 UK VAN FLEET — EXAMPLE DAY RATES (EDITABLE)
+                    10 UK VAN FLEET: TYPICAL DAY RATES (EDITABLE)
                   </span>
                   <button
                     type="button"
@@ -677,14 +805,20 @@ export const YourMove: React.FC<YourMoveProps> = ({
                       key={v.id}
                       className="p-2.5 bg-[#EBE3D5] border border-[#1B1A17] space-y-1"
                     >
-                      <div className="font-bold text-[#1B1A17] truncate" title={v.name}>
-                        {v.label}
+                      <div className="font-bold text-[#1B1A17] truncate" title={`${v.name}. ${v.specSource ?? ''}`}>
+                        {v.specUrl ? (
+                          <a href={v.specUrl} target="_blank" rel="noopener noreferrer" className="underline decoration-dotted">
+                            {v.label}
+                          </a>
+                        ) : (
+                          v.label
+                        )}
                       </div>
                       <div className="text-[10px] text-[#1B1A17]/75">
                         {v.length_cm}×{v.width_cm}×{v.height_cm}cm · {v.mpg || 30}mpg
                       </div>
                       <div className="flex items-center gap-1 pt-1">
-                        <span className="text-[10px]">£/day (example):</span>
+                        <span className="text-[10px]">£/day (typical):</span>
                         <input
                           type="number"
                           min={20}

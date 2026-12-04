@@ -12,7 +12,9 @@ import {
   DEFAULT_MOVE_CONFIG,
   calculateVanTotalCost,
   VanCostBreakdown,
+  formatDurationMinutes,
 } from './costEngine';
+import { RATES_CHECKED_DATE } from '../config/ukRates';
 import { Scene3D } from './scene3d';
 import {
   DispatcherNoteData,
@@ -54,7 +56,7 @@ const STAMP_ROTATIONS = ['-2.2deg', '1.4deg', '-1.3deg', '2.1deg', '-1.8deg', '1
 
 /**
  * Screen 3 ("3 YOUR ANSWER"):
- * - One Big Answer Card ("BOOK THE MEDIUM VAN · £148 TOTAL · 1 TRIP · ~4h 20m", "Saves £61 vs a Luton", "Saves £34 vs 2 trips in a Small van")
+ * - One Big Answer Card ("BOOK THE SMALL VAN · £91 TOTAL · 1 TRIP · ~2h 55m", savings vs a Luton, the next smaller van that fails)
  * - Itemised Printed Till Receipt (hire, fuel, insurance, congestion, parking, movers, extras, TOTAL) + "Details ▾" formulas
  * - 10-Van Total Cost Comparison Chart (TOTAL cost + trips needed + key insight callout)
  * - Realistic 3D Cutaway Van (<Scene3D />) with 10-van switcher (⭐ recommended) & Moving-Day Voice Mode
@@ -116,35 +118,44 @@ export const Results: React.FC<ResultsProps> = ({
   const answerCost = costByVanId[answerVan.id] || costByVanId[activeVan.id];
   const activeCost = costByVanId[activeVan.id] || answerCost;
   const lutonCost = costByVanId[lutonVan.id];
-  const smallVan = vans.find((v) => v.id === 'small') || vans[0];
-  const smallCost = costByVanId[smallVan.id];
+  // The next cheaper van that fails (e.g. "MICRO VAN FAILS (2 LEFTOVERS)"): shows why we didn't go smaller.
+  const nextSmallerFailingVan = useMemo(
+    () =>
+      [...vans]
+        .filter((v) => v.price_gbp < answerVan.price_gbp && vanProofs[v.id] && !vanProofs[v.id].fitsAll)
+        .sort((a, b) => b.price_gbp - a.price_gbp)[0] ?? null,
+    [vans, answerVan, vanProofs]
+  );
 
   const savedTotalVsLuton = useMemo(() => {
     if (!answerCost || !lutonCost) return savingsGbp;
     return Math.max(0, lutonCost.totalCostGbp - answerCost.totalCostGbp);
   }, [answerCost, lutonCost, savingsGbp]);
 
-  // Find a smaller van that needs 2+ trips and therefore costs MORE in total than the recommended van
+  // A cheaper van that could do the move in 2+ trips (vans with an item that can never fit are
+  // skipped). With friends helping, the extra trip can cost less in cash than a bigger van, so the
+  // UI shows the comparison honestly either way (cost difference and extra time).
   const multiTripSmallerComparison = useMemo(() => {
     if (!answerVan || !answerCost) return null;
     const candidates = vans.filter(
       (v) =>
         v.price_gbp < answerVan.price_gbp &&
         !vanProofs[v.id]?.fitsAll &&
-        costByVanId[v.id]
+        costByVanId[v.id] &&
+        !costByVanId[v.id].hasOversizeItemThatNeverFits
     );
     if (candidates.length === 0) return null;
-    // Prefer Small Van if it is among the candidates
-    const chosenSmaller =
-      candidates.find((c) => c.id === 'small') || candidates[candidates.length - 1];
+    const chosenSmaller = [...candidates].sort((a, b) => b.price_gbp - a.price_gbp)[0];
     const smallerBreakdown = costByVanId[chosenSmaller.id];
     const dayRateDiff = answerVan.price_gbp - chosenSmaller.price_gbp;
     const extraTotalCost = smallerBreakdown.totalCostGbp - answerCost.totalCostGbp;
+    const extraMinutes = smallerBreakdown.totalMinutes - answerCost.totalMinutes;
     return {
       smallerVan: chosenSmaller,
       smallerBreakdown,
       dayRateDiff,
       extraTotalCost,
+      extraMinutes,
     };
   }, [vans, answerVan, answerCost, vanProofs, costByVanId]);
 
@@ -320,7 +331,7 @@ export const Results: React.FC<ResultsProps> = ({
 
           <p className="text-[17px] text-[#1B1A17]/90 font-medium">
             {answerVan.name} ({answerVan.length_cm}×{answerVan.width_cm}×{answerVan.height_cm}cm ·{' '}
-            {answerVan.max_payload_kg}kg max payload · £{answerVan.price_gbp}/day example rate ·{' '}
+            {answerVan.max_payload_kg}kg max payload · £{answerVan.price_gbp}/day typical rate ·{' '}
             {answerVan.licenceLabel || 'Car licence'}) fits 100% of your{' '}
             <strong>{activeProof.placedItems.length + activeProof.leftoverItems.length}</strong> items in a single verified load.
           </p>
@@ -342,10 +353,10 @@ export const Results: React.FC<ResultsProps> = ({
                 </div>
               )}
 
-            {smallCost && !vanProofs[smallVan.id]?.fitsAll && (
+            {nextSmallerFailingVan && (
               <div className="px-3.5 py-2 bg-[#EBE3D5] text-[#C2362B] border-2 border-[#1B1A17] text-xs sm:text-sm font-bold uppercase">
-                SMALL VAN FAILS ({vanProofs[smallVan.id]?.leftoverItems.length} LEFTOVER
-                {vanProofs[smallVan.id]?.leftoverItems.length === 1 ? '' : 'S'})
+                {nextSmallerFailingVan.label.toUpperCase()} FAILS ({vanProofs[nextSmallerFailingVan.id]?.leftoverItems.length} LEFTOVER
+                {vanProofs[nextSmallerFailingVan.id]?.leftoverItems.length === 1 ? '' : 'S'})
               </div>
             )}
           </div>
@@ -416,6 +427,12 @@ export const Results: React.FC<ResultsProps> = ({
               </div>
             </div>
 
+            <p className="text-[11px] leading-snug text-[#1B1A17]/80" data-testid="estimate-notice">
+              ⚠ This is an estimate. Rates checked {RATES_CHECKED_DATE}; prices vary by company, date and
+              location. Always confirm the van&apos;s real load size, licence rules and the TfL charges before
+              booking. Sources: Details ▾ in step 2.
+            </p>
+
             {/* Details ▾ Toggle for Receipt Formulas */}
             <button
               type="button"
@@ -456,30 +473,19 @@ export const Results: React.FC<ResultsProps> = ({
             {multiTripSmallerComparison && (
               <div className="bg-[#F2D21B]/50 border-2 border-[#1B1A17] p-3.5 font-sans text-sm sm:text-base text-[#1B1A17] font-semibold">
                 💡 <strong>Key insight:</strong> The{' '}
-                <strong>{multiTripSmallerComparison.smallerVan.label}</strong> looks{' '}
-                <strong>£{multiTripSmallerComparison.dayRateDiff} cheaper per day</strong> (£
-                {multiTripSmallerComparison.smallerVan.price_gbp}/day vs £
-                {answerVan.price_gbp}/day), but leaves{' '}
+                <strong>{multiTripSmallerComparison.smallerVan.label}</strong> is{' '}
+                <strong>£{multiTripSmallerComparison.dayRateDiff}/day cheaper</strong> but leaves{' '}
                 <strong>
-                  {
-                    vanProofs[multiTripSmallerComparison.smallerVan.id]?.leftoverItems
-                      .length
-                  }{' '}
-                  item(s) behind
-                </strong>{' '}
-                and needs{' '}
-                <strong>
-                  {multiTripSmallerComparison.smallerBreakdown.tripsNeeded} trips
+                  {vanProofs[multiTripSmallerComparison.smallerVan.id]?.leftoverItems.length} item(s) behind
                 </strong>
-                {multiTripSmallerComparison.smallerBreakdown.hasOversizeItemThatNeverFits
-                  ? ' (and has items longer than its floor)'
-                  : ''}
-                — so its total move cost is{' '}
-                <strong>
-                  £{multiTripSmallerComparison.smallerBreakdown.totalCostGbp} vs £
-                  {answerCost.totalCostGbp}
-                </strong>
-                !
+                , so it needs <strong>{multiTripSmallerComparison.smallerBreakdown.tripsNeeded} trips</strong>:{' '}
+                <strong>£{multiTripSmallerComparison.smallerBreakdown.totalCostGbp}</strong> vs £
+                {answerCost.totalCostGbp} in total, and about{' '}
+                <strong>{formatDurationMinutes(Math.max(0, multiTripSmallerComparison.extraMinutes)).replace('~', '')} longer</strong>
+                .{' '}
+                {multiTripSmallerComparison.extraTotalCost < 0
+                  ? `Two trips are £${-multiTripSmallerComparison.extraTotalCost} cheaper in cash if your time is free; with paid movers the extra hours usually cost more.`
+                  : 'One trip in the bigger van is cheaper and quicker.'}
               </div>
             )}
 
@@ -539,6 +545,8 @@ export const Results: React.FC<ResultsProps> = ({
                         >
                           {proof.fitsAll
                             ? '1 TRIP · FITS ALL ✓'
+                            : cost.hasOversizeItemThatNeverFits
+                            ? `CAN'T CARRY EVERYTHING (${proof.leftoverItems.length} LEFT BEHIND)`
                             : `${cost.tripsNeeded} TRIPS (${proof.leftoverItems.length} LEFT BEHIND)`}
                         </span>
                         <span className="text-base font-extrabold text-[#1B1A17]">

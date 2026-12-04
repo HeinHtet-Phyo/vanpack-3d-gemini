@@ -28,7 +28,7 @@ async function main() {
   await page.getByRole('button', { name: /TRY A DEMO MOVE/ }).click();
   await page.waitForTimeout(900);
   await page.getByRole('button', { name: /Studio Move \(15 items\)/ }).click();
-  await page.getByText(/BOOK THE MEDIUM VAN/).waitFor();
+  await page.getByText(/BOOK THE SMALL VAN/).waitFor();
   await page.evaluate(() => window.scrollTo({ top: 0 }));
   mark('answer');
   await page.waitForTimeout(3200);
