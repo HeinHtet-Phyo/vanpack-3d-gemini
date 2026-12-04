@@ -240,7 +240,7 @@ export function normalizeGeminiItems(
 }
 
 /**
- * Sends a SINGLE photo to the server-side Gemini 4 Argon endpoint (/api/gemini/detect-items).
+ * Sends a SINGLE photo to the server-side Gemini 3.8 Flash endpoint (/api/gemini/detect-items).
  * Rate-limited to one request per photo. Validates Gemini's JSON in code; if malformed, retries once.
  * Also retries up to 3 times with exponential backoff on 503/429 errors.
  *

@@ -24,7 +24,7 @@ import { InventoryItem } from '../src/types';
 import { mulberry32 } from './moveGenerator';
 
 const MODE = process.argv.includes('--run') ? 'run' : process.argv.includes('--estimate') ? 'estimate' : 'score';
-const MODEL = GEMINI_CONFIG.MODEL_NAME;
+const MODEL = process.env.GEMINI_MODEL || GEMINI_CONFIG.MODEL_NAME;
 const PROMPT = buildDetectionPrompt(1);
 const CACHE_DIR = 'eval/synthetic/cache';
 const BOOT = 2000;
@@ -120,17 +120,29 @@ async function main() {
     const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
     for (const [i, r] of uncached.entries()) {
       const img = readFileSync(`eval/synthetic/images/${r.image}`);
+      // Free-tier friendly: pace calls, back off on 503 (overloaded) and per-minute 429s, and stop
+      // cleanly on the daily quota. Every response is cached, so a rerun resumes where it stopped.
+      let quotaExhausted = false;
       for (let attempt = 1; ; attempt++) {
         try {
-          const res = await callGemini(ai, img);
+          const res = await Promise.race([
+            callGemini(ai, img),
+            new Promise<never>((_, rej) => setTimeout(() => rej(Object.assign(new Error('timeout'), { status: 504 })), 120_000)),
+          ]);
           writeFileSync(cachePath(r, img), JSON.stringify(res, null, 2));
           console.log(`[${i + 1}/${uncached.length}] ${r.image} ${res.latency_ms}ms`);
           break;
         } catch (e: any) {
-          if (attempt >= 3) { console.error('failed', r.image, e?.status ?? e?.message); break; }
-          await new Promise((res) => setTimeout(res, 2000 * attempt));
+          const msg = String(e?.message ?? '');
+          if (e?.status === 429 && /PerDay|per day|daily/i.test(msg)) { quotaExhausted = true; break; }
+          if (attempt >= 8) { console.error('failed', r.image, e?.status ?? msg.slice(0, 80)); break; }
+          const wait = Math.min(60_000, 5000 * 2 ** (attempt - 1));
+          console.log(`  retry ${attempt} for ${r.image} after ${e?.status ?? 'error'} (waiting ${wait / 1000}s)`);
+          await new Promise((res) => setTimeout(res, wait));
         }
       }
+      if (quotaExhausted) { console.log(`Daily quota reached after ${i} new responses; rerun later to resume (cached).`); break; }
+      await new Promise((res) => setTimeout(res, Number(process.env.EVAL_PACE_MS ?? 6000)));
     }
   }
 

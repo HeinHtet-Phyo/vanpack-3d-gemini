@@ -114,7 +114,7 @@ interface VoiceModeProps {
 /**
  * Priority 3: Moving-Day Voice Mode ("Performer" Superpower).
  * Reads loading steps one at a time synced with the 3D animation highlighting that item.
- * Uses Gemini 3.8 Flash TTS (/api/gemini/voice-step) + Gemini 4 Argon translation
+ * Uses Gemini 3.8 Flash TTS (/api/gemini/voice-step) + Gemini 3.8 Flash translation
  * (with numbers copied strictly from code), and falls back seamlessly to browser speechSynthesis.
  */
 export const MovingDayVoiceMode: React.FC<VoiceModeProps> = ({

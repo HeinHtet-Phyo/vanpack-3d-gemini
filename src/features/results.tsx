@@ -581,11 +581,11 @@ export const Results: React.FC<ResultsProps> = ({
       />
 
       {/* ================================================================= */}
-      {/* 4. DISPATCHER'S NOTE (GEMINI 4 ARGON + NUMBER CHECK)              */}
+      {/* 4. DISPATCHER'S NOTE (GEMINI 3.8 FLASH + NUMBER CHECK)              */}
       {/* ================================================================= */}
       <div className="manifest-sheet overflow-hidden">
         <ManifestSheetHeader
-          manifestNo="DISPATCH NOTE VP-ARGON-02"
+          manifestNo="DISPATCH NOTE VP-FLASH-02"
           title={
             noteSource === 'gemini'
               ? `DISPATCHER'S NOTE (${GEMINI_CONFIG.MODEL_NAME.toUpperCase()})`

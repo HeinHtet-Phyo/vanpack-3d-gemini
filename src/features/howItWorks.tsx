@@ -67,13 +67,13 @@ const BLUEPRINT_NODES: BlueprintNode[] = [
   {
     id: 'vision',
     stepNum: '03',
-    title: 'Gemini 4 Argon vision (JSON + boxes)',
+    title: 'Gemini 3.8 Flash vision (JSON + boxes)',
     badge: 'GEMINI AI',
     runner: `${GEMINI_CONFIG.MODEL_NAME} (thinkingLevel: "${GEMINI_CONFIG.THINKING_LEVEL}", responseSchema)`,
     whatItDoes:
       'Detects every item, estimates W×D×H cm and weight kg against UK reference doors (≈ 200cm), and returns normalized [ymin, xmin, ymax, xmax] 2D bounding boxes drawn over the photo.',
     whyRationale:
-      'Why Gemini 4 Argon here? Only a multimodal reasoning model can look at a room photo, spot a 200cm UK door frame, and infer realistic dimensions with visual bounding boxes.',
+      'Why Gemini 3.8 Flash here? Only a multimodal reasoning model can look at a room photo, spot a 200cm UK door frame, and infer realistic dimensions with visual bounding boxes.',
     codeFile: 'src/features/detection.ts',
     icon: <ScanLine className="w-4 h-4" />,
   },
@@ -253,7 +253,7 @@ export const HowItWorks: React.FC<HowItWorksProps> = ({
         <ManifestSheetHeader
           manifestNo="BLUEPRINT No. VP-ARCH-12"
           title="CLICKABLE ARCHITECTURE DIAGRAM (12 STAGES)"
-          subtitle="Photos / generated room → Server (key hidden) → Gemini 4 Argon vision → Code sanity checks → You edit → Packer on 10 vans → Verifier (6 checks) → Cost engine → 3D van + Answer → Dispatcher's Note → Number check → Voice mode"
+          subtitle="Photos / generated room → Server (key hidden) → Gemini 3.8 Flash vision → Code sanity checks → You edit → Packer on 10 vans → Verifier (6 checks) → Cost engine → 3D van + Answer → Dispatcher's Note → Number check → Voice mode"
         />
 
         <div className="p-5 sm:p-6 space-y-6">

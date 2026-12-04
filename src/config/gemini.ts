@@ -8,8 +8,12 @@
  * All references to model names and thinking levels originate from this single file.
  */
 export const GEMINI_CONFIG = {
-  /** The model used for photo vision analysis, translation, and Dispatcher's Note */
-  MODEL_NAME: 'gemini-4-argon',
+  /**
+   * Default model for photo vision analysis, translation and the Dispatcher's Note. The server
+   * can override it with the GEMINI_MODEL env var. The hackathon build used gemini-4-argon,
+   * which Google no longer offers to new API keys; gemini-3.8-flash is available on the free tier.
+   */
+  MODEL_NAME: 'gemini-3.8-flash',
   /** The model used for generating sample London rented rooms */
   IMAGE_MODEL_NAME: 'gemini-nano-banana-2.1',
   /** The model used for Moving-Day Voice Mode text-to-speech */

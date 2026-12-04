@@ -10,6 +10,8 @@ test that fails on the old code and passes on the fix.
 | 3 | Cost engine: congestion postcode | Unit test | Demo route to SE1 7PB was not flagged for the Congestion Charge |
 | 4 | Dispatcher's Note number check | Unit test | A note saying "£1,000,000" could be stamped FIGURES CHECKED ✓ |
 | 5 | 3D loading list: page scroll | Playwright (iPhone 13) | On phones the page jumped down to the loading list on every animation step |
+| 6 | Per-IP rate limit on Render | Live-site check | The rate limit never triggered in production: every call looked like a new client |
+| 7 | Gemini model retired | Live-site check + eval | Photo measuring returned 502 on the live site: `gemini-4-argon` is no longer offered to new API keys |
 
 ---
 
@@ -115,6 +117,38 @@ visible; on a phone the list is below the fold, so the page scrolled.
 Also fixed in the same pass (layout, not logic): step tabs were truncated on a 390 px screen
 ("1 YOUR STUF"), and the sticky header plus step bar used about 21% of the screen. On phones the
 header now scrolls away and the tabs use short labels.
+
+## 6. The rate limit never triggered behind Render
+
+**Input:** 11 `POST /api/gemini/explain-plan` calls within a minute to the live site.
+
+**Wrong result:** none got `429`; `/health` showed the daily counter fall by 11. The unit test
+passed, because it sent a single-hop `X-Forwarded-For`.
+
+**Cause:** Express was set to `trust proxy = 1`, so `req.ip` was the *last* `X-Forwarded-For`
+entry. On Render's free plan the request passes Cloudflare and then Render's own proxy, so the
+header is `[client, Cloudflare edge, Render proxy]` (measured with a temporary endpoint that
+returned only salted hashes). The last two change on every request, so every call had a new key.
+
+**Fix:** trust exactly 3 hops on Render (`TRUST_PROXY=3` in `render.yaml`, and the default
+when Render's `RENDER` env var is set). `req.ip` is now the real client, and entries a client
+adds to the left are still ignored. A new server test reproduces the live header layout, with
+rotating proxy IPs and a forged prefix; it fails on the old setting (200 instead of 429) and
+passes now.
+
+## 7. The Gemini model was retired for new keys
+
+**Input:** any photo on the live site, or the accuracy eval, with a newly created API key.
+
+**Wrong result:** `502` on the live site; `404` in the eval: "models/gemini-4-argon is no longer
+available to new users". The suggested replacement `gemini-4-carbon` (and `gemini-4-neon`)
+has a free-tier quota of 0.
+
+**Cause:** the model name was hard-coded; the demo mode masked it locally, and the e2e test
+uses demo moves, so nothing exercised a real Gemini call.
+
+**Fix:** default to `gemini-3.8-flash` (free tier), overridable with `GEMINI_MODEL`, and the
+accuracy eval uses the same setting so it measures the model the app actually runs.
 
 ---
 

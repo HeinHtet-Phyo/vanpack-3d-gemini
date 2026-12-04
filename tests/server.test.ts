@@ -90,6 +90,15 @@ describe('server', () => {
     expect((await post('/api/gemini/detect-items', { images: [tinyJpeg] }, { 'X-Forwarded-For': '198.51.100.9' })).status).toBe(200);
   });
 
+  it('behind Render + Cloudflare (3 hops) the limit keys on the real client, not a rotating proxy IP or a forged header', async () => {
+    // Shape measured on the live site: [anything the client sent…, client, Cloudflare edge, Render proxy].
+    // The edge and Render IPs change on every request; with trust proxy = 1 every call looked like a new client.
+    const { post } = await start({ gemini: fakeGemini(okDetect), ratePerMinute: 10, dailyCalls: 1000, trustProxy: 3 });
+    const xff = (i: number) => `10.0.${i}.1, 203.0.113.7, 172.70.${i}.9, 10.214.${i}.3`; // forged prefix varies too
+    for (let i = 0; i < 10; i++) expect((await post('/api/gemini/detect-items', { images: [tinyJpeg] }, { 'X-Forwarded-For': xff(i) })).status).toBe(200);
+    expect((await post('/api/gemini/detect-items', { images: [tinyJpeg] }, { 'X-Forwarded-For': xff(10) })).status).toBe(429);
+  });
+
   it('daily cap: friendly 503 once the budget is used', async () => {
     const { post } = await start({ gemini: fakeGemini(okDetect), dailyCalls: 2 });
     await post('/api/gemini/detect-items', { images: [tinyJpeg] }, { 'X-Forwarded-For': '1.1.1.1' });

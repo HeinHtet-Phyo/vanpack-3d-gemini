@@ -62,7 +62,7 @@ export function verifyDispatcherNoteNumbers(
 
 /**
  * Builds the strictly verified JSON payload from the deterministic packer, verifier, and cost engine.
- * This is the ONLY data sent to gemini-4-argon for the Dispatcher's Note.
+ * This is the ONLY data sent to gemini-3.8-flash for the Dispatcher's Note.
  */
 export function buildVerifiedDispatcherJson(
   vans: VanPreset[],

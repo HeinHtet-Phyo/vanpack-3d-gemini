@@ -1,7 +1,7 @@
 import express, { NextFunction, Request, Response } from 'express';
 import dotenv from 'dotenv';
 import path from 'path';
-import { createHash, randomUUID } from 'crypto';
+import { randomUUID } from 'crypto';
 import { fileURLToPath } from 'url';
 import { GoogleGenAI, Type, ThinkingLevel } from '@google/genai';
 import { GEMINI_CONFIG } from './src/config/gemini.ts';
@@ -13,7 +13,7 @@ dotenv.config({ quiet: true });
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const GEMINI_MODEL = GEMINI_CONFIG.MODEL_NAME;
+const GEMINI_MODEL = process.env.GEMINI_MODEL || GEMINI_CONFIG.MODEL_NAME;
 const GEMINI_IMAGE_MODEL = GEMINI_CONFIG.IMAGE_MODEL_NAME;
 const GEMINI_TTS_MODEL = GEMINI_CONFIG.TTS_MODEL_NAME;
 
@@ -46,6 +46,8 @@ export interface AppOptions {
   timeoutMs?: number;
   /** Retry backoff base in ms (tests use 0). */
   retryDelayMs?: number;
+  /** Express 'trust proxy' hop count (default env TRUST_PROXY or 1). Render behind Cloudflare needs 3. */
+  trustProxy?: number;
   isProd?: boolean;
   now?: () => number;
 }
@@ -80,9 +82,11 @@ export function createApp(opts: AppOptions = {}) {
 
   const app = express();
   app.disable('x-powered-by');
-  // Render (and most PaaS) put one proxy in front of the app; trust it so req.ip is the real
-  // client from X-Forwarded-For, not the proxy. Override with TRUST_PROXY if your setup differs.
-  app.set('trust proxy', envInt('TRUST_PROXY', 1));
+  // req.ip must be the real client, or the per-IP rate limit is useless. Trust exactly as many
+  // proxy hops as the platform adds, no more (anything further left in X-Forwarded-For can be
+  // forged by the client). Render on its free plan adds Cloudflare + its own proxy, so
+  // render.yaml sets TRUST_PROXY=3 (measured on the live site; docs/failure_analysis.md #6).
+  app.set('trust proxy', opts.trustProxy ?? envInt('TRUST_PROXY', process.env.RENDER ? 3 : 1));
   app.use((_req, res, next) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
@@ -137,22 +141,6 @@ export function createApp(opts: AppOptions = {}) {
     const status = e?.code === 'TIMEOUT' ? 504 : 502;
     return res.status(status).json({ success: false, error: `${fallbackMessage} (ref ${id})`, code: e?.code === 'TIMEOUT' ? 'TIMEOUT' : 'UPSTREAM_ERROR' });
   }
-
-  // TEMPORARY (removed after diagnosing Render's proxy chain): shows the shape of the forwarding
-  // headers with salted hashes only, never raw IPs.
-  const diagSalt = Math.random().toString(36);
-  app.get('/health/proxy-diag', (req, res) => {
-    const h = (v?: string) => (v ? createHash('sha256').update(diagSalt + v.trim()).digest('hex').slice(0, 8) : null);
-    const xff = String(req.headers['x-forwarded-for'] || '').split(',').filter(Boolean);
-    res.json({
-      xffHashes: xff.map(h),
-      reqIp: h(req.ip),
-      socket: h(req.socket.remoteAddress),
-      cfConnectingIp: h(req.headers['cf-connecting-ip'] as string),
-      trueClientIp: h(req.headers['true-client-ip'] as string),
-      xRealIp: h(req.headers['x-real-ip'] as string),
-    });
-  });
 
   app.get('/health', (_req, res) => {
     res.json({

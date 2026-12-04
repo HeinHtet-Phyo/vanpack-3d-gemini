@@ -542,7 +542,7 @@ export const Upload: React.FC<UploadProps> = ({
 
   /**
    * Generates a realistic London rented room photo using gemini-nano-banana-2.1 on the server
-   * (with memory caching), then automatically measures it with gemini-4-argon.
+   * (with memory caching), then automatically measures it with gemini-3.8-flash.
    * Falls back to the built-in sample room photos if image generation is unavailable.
    */
   const handleGenerateSampleRoom = async () => {
@@ -613,7 +613,7 @@ export const Upload: React.FC<UploadProps> = ({
     setGeneratingTheme(null);
     setPhotos((prev) => [roomPhoto!, ...prev].slice(0, MAX_PHOTOS));
 
-    // Automatically measure the generated room with gemini-4-argon
+    // Automatically measure the generated room with gemini-3.8-flash
     setIsAnalyzing(true);
     try {
       const detected = await measureSinglePhotoById(roomPhoto);
@@ -657,7 +657,7 @@ export const Upload: React.FC<UploadProps> = ({
   };
 
   /**
-   * Measures a single photo via Gemini 4 Argon (rate-limited: 1 request per photo).
+   * Measures a single photo via Gemini 3.8 Flash (rate-limited: 1 request per photo).
    * If a built-in sample photo is used and the live API is unavailable, falls back cleanly
    * to the calibrated bounding boxes so judges can always see the visual bounding box overlay.
    */
@@ -1036,7 +1036,7 @@ export const Upload: React.FC<UploadProps> = ({
                       {status === 'measuring' && (
                         <div className="flex items-center gap-2 text-[#1B1A17] font-bold bg-[#F2D21B]/50 border border-[#1B1A17] px-2.5 py-1.5">
                           <Loader2 className="w-4 h-4 animate-spin shrink-0" />
-                          <span>Gemini 4 Argon is measuring items &amp; bounding boxes…</span>
+                          <span>Gemini 3.8 Flash is measuring items &amp; bounding boxes…</span>
                         </div>
                       )}
 
