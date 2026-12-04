@@ -12,6 +12,11 @@ test that fails on the old code and passes on the fix.
 | 5 | 3D loading list: page scroll | Playwright (iPhone 13) | On phones the page jumped down to the loading list on every animation step |
 | 6 | Per-IP rate limit on Render | Live-site check | The rate limit never triggered in production: every call looked like a new client |
 | 7 | Gemini model retired | Live-site check + eval | Photo measuring returned 502 on the live site: `gemini-4-argon` is no longer offered to new API keys |
+| 8 | Cost engine: hire per extra trip | Realism review + unit test | Each extra trip added 0.9 of a day's hire, even when both trips fit in one working day |
+| 9 | Cost engine: trip count | Realism review + benchmark | Trips used `volume ÷ 65% efficiency`, a figure nobody measured (the packer fills 27–44%) |
+| 10 | Cost engine: Congestion Charge zone | New boundary tests | Whole districts (N1, NW1, E1, SE1, W1, SW1) counted as in the zone, so King's Cross, Camden Town and Mile End were charged £15 |
+| 11 | Van fleet: sizes didn't match names | Spec check against manufacturer data | "Small Van (Transit Connect)" was 150 cm wide (the real van is 122 cm between the arches); several vans were 25–36 cm too wide |
+| 12 | Packer: boxes carpeted the floor first | Benchmark (old vs new) | Sofas and other non-stackable items loaded late found no floor space, so vans that could fit were rejected |
 
 ---
 
@@ -151,6 +156,67 @@ uses demo moves, so nothing exercised a real Gemini call.
 accuracy eval uses the same setting so it measures the model the app actually runs.
 
 ---
+
+## 8. An extra trip cost 0.9 of a day's hire
+
+**Input** (`tests/costEngine.test.ts`, "two trips on the same day cost ONE day of hire"): 28 boxes in
+the Micro van (2 trips, a job of a few hours).
+
+**Wrong result:** hire = day rate × (1 + 0.9 × extra trips) = 1.9 days, though the whole job takes
+half a day.
+
+**Fix:** hire days come only from the job's total hours (`ceil(hours ÷ 9)`, minimum 1). An extra trip
+now costs what it really costs: fuel for the extra miles, time and, if movers are paid, their hours.
+**Consequence:** with friends helping, two trips in a cheaper van can now be the cheaper option in
+cash. The app says so, and shows the extra time.
+
+## 9. Trips were "volume ÷ 65% efficiency"
+
+**Wrong:** `trips = max(packer trips, ceil(item volume ÷ (van volume × 0.65)))`. The 65% was never
+measured; the benchmark shows the packer fills 27% (old) to 44% (new) of the recommended van.
+
+**Fix:** trips come from the packer only. Load what fits, re-pack the leftovers into an empty van, and
+repeat until everything is placed. An item bigger than the empty van is reported as "can't carry
+everything" rather than given a trip count. Volume ÷ van volume is shown only as a hint (a theoretical
+minimum). Test: "28 boxes need exactly as many Micro van trips as re-packing the leftovers takes".
+
+## 10. The Congestion Charge zone was a list of postcode districts
+
+**Input:** N1 9GU (King's Cross), NW1 8NH (Camden Town), E1 4NS (Mile End), SE1 6TH (Elephant &
+Castle side of SE1).
+
+**Wrong result:** all four were flagged as inside the zone. All are outside.
+
+**Fix:** test the postcodes.io coordinates against TfL's official boundary polygon (see
+[assumptions.md §3](assumptions.md#3-congestion-charge-zone)). Districts are only a fallback until
+coordinates arrive, and partly-inside districts return "maybe". There are 18 postcode tests, including
+the borderline NW1 2DB (outside) vs WC1H 0AJ (inside) on either side of Euston Road, plus a Playwright check.
+
+## 11. Van sizes didn't match the vans they were named after
+
+Checked against manufacturer brochures and hire-company load sizes ([assumptions.md §2](assumptions.md#2-van-fleet)).
+The "Small Van (Transit Connect SWB)" was 180 × 150 × 120 cm. A real L2 is 215 cm long and 122 cm
+between the arches. The Medium and Large vans were 36–39 cm too wide (the maximum width, not
+between the arches), and the "Luton XL" (450 cm) doesn't exist as a 3.5 t car-licence van.
+
+**Fix:** every van now matches a named model and cites its source (`specSource`, `specUrl`; a test
+checks every van has one). **The demo story changed:** the Micro van fails (mattress longer than its
+181 cm floor) and the Small van fits, so the old "Small fails by 10 cm, book the Medium" story was
+dropped rather than kept by tuning sizes.
+
+## 12. The packer laid boxes on the floor before sofas
+
+**Input** (`tests/packer.test.ts`, "recovers moves the legacy order fails"): a 160 × 120 × 100 cm
+space, 6 medium boxes and a 150 × 80 cm two-seat sofa that can't be stacked on.
+
+**Wrong result:** the old order packs stackable items first, so the boxes spread across the floor
+and the sofa has nowhere to go.
+
+**Fix:** `packVan` now tries four orders (floor-first, the old order, by volume, by footprint) and keeps
+the plan that places the most volume. Long items such as lamps, rugs and bed frames may lie down;
+fridges, TVs and plants may not. Property tests check that every order obeys all the rules and
+that the new packer never places less volume than the old one. The old packer is kept as
+`packVanLegacy` and benchmarked alongside the new one (README).
 
 ## How much did #1 and #2 matter on realistic moves?
 
