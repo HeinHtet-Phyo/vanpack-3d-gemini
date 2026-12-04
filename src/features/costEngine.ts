@@ -109,8 +109,12 @@ export function isCentralLondonCongestionPostcode(postcode: string): boolean {
   const clean = postcode.trim().toUpperCase().replace(/\s+/g, '');
   if (!clean) return false;
   if (clean.startsWith('EC') || clean.startsWith('WC')) return true;
+  // The UK inward code is always the last 3 characters (digit + 2 letters), so the outward
+  // code is everything before it. Matching the outward code with a regex on the space-stripped
+  // string misread "SE1 7PB" as "SE17" (see docs/failure_analysis.md #3).
+  const hasInward = /^[A-Z]{1,2}\d[A-Z\d]?\d[A-Z]{2}$/.test(clean);
   const outwardMatch = clean.match(/^([A-Z]{1,2}\d[A-Z\d]?)/);
-  const outward = outwardMatch ? outwardMatch[1] : clean;
+  const outward = hasInward ? clean.slice(0, -3) : outwardMatch ? outwardMatch[1] : clean;
   const centralOutwards = new Set([
     'W1',
     'W1A',

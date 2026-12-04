@@ -69,6 +69,7 @@ describe('congestion charge', () => {
     expect(cost('medium', { inCongestionZone: true }).congestionCostGbp).toBe(15);
   });
   it.each([
+    ['SE1 7PB', true],
     ['EC1A 1BB', true],
     ['WC2N 5DU', true],
     ['W1D 3QF', true],
@@ -77,6 +78,14 @@ describe('congestion charge', () => {
     ['W10 5XL', false], // not W1
     ['SW19 5AE', false],
     ['', false],
+    // regression: failure_analysis.md #3 (space-stripped parsing read SE1 7PB as SE17)
+    ['SE17PB', true],
+    ['E1 6AN', true],
+    ['N1 9GU', true],
+    ['NW1 6XE', true],
+    ['SE17 1AA', false], // Walworth really is SE17, outside the zone
+    ['N19 5AA', false],
+    ['SE1', true], // outward code only
   ])('%s → %s', (pc, expected) => {
     expect(isCentralLondonCongestionPostcode(pc)).toBe(expected);
   });
