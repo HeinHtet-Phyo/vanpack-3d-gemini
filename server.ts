@@ -1,7 +1,7 @@
 import express, { NextFunction, Request, Response } from 'express';
 import dotenv from 'dotenv';
 import path from 'path';
-import { randomUUID } from 'crypto';
+import { createHash, randomUUID } from 'crypto';
 import { fileURLToPath } from 'url';
 import { GoogleGenAI, Type, ThinkingLevel } from '@google/genai';
 import { GEMINI_CONFIG } from './src/config/gemini.ts';
@@ -137,6 +137,22 @@ export function createApp(opts: AppOptions = {}) {
     const status = e?.code === 'TIMEOUT' ? 504 : 502;
     return res.status(status).json({ success: false, error: `${fallbackMessage} (ref ${id})`, code: e?.code === 'TIMEOUT' ? 'TIMEOUT' : 'UPSTREAM_ERROR' });
   }
+
+  // TEMPORARY (removed after diagnosing Render's proxy chain): shows the shape of the forwarding
+  // headers with salted hashes only, never raw IPs.
+  const diagSalt = Math.random().toString(36);
+  app.get('/health/proxy-diag', (req, res) => {
+    const h = (v?: string) => (v ? createHash('sha256').update(diagSalt + v.trim()).digest('hex').slice(0, 8) : null);
+    const xff = String(req.headers['x-forwarded-for'] || '').split(',').filter(Boolean);
+    res.json({
+      xffHashes: xff.map(h),
+      reqIp: h(req.ip),
+      socket: h(req.socket.remoteAddress),
+      cfConnectingIp: h(req.headers['cf-connecting-ip'] as string),
+      trueClientIp: h(req.headers['true-client-ip'] as string),
+      xRealIp: h(req.headers['x-real-ip'] as string),
+    });
+  });
 
   app.get('/health', (_req, res) => {
     res.json({
