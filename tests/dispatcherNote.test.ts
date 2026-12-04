@@ -60,11 +60,13 @@ describe('verifyDispatcherNoteNumbers', () => {
     expect(verifyDispatcherNoteNumbers(note, json).isVerified).toBe(false);
   });
 
-  it('rejects "£1,000,000" even though 1000 and 0 both appear in the JSON (regression #4)', () => {
+  it('rejects "£60,000,000" even though 60 and 0 both appear in the JSON (regression #4)', () => {
+    // The old parser split "£1,000,000" into 1000, 0, 0: each existed in the JSON, so it passed.
     const str = JSON.stringify(json);
-    expect(str).toMatch(/:1000[,}]/);
+    const rate = rv.day_rate_gbp;
+    expect(str).toMatch(new RegExp(`:${rate}[,}]`));
     expect(str).toMatch(/:0[,}]/);
-    const note = { sentences: `Book the ${rv.name} for £1,000,000.`, loading_tips: [] };
+    const note = { sentences: `Book the ${rv.name} for £${rate},000,000.`, loading_tips: [] };
     expect(verifyDispatcherNoteNumbers(note, json).isVerified).toBe(false);
   });
 
