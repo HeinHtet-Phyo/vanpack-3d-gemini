@@ -154,6 +154,8 @@ export const Results: React.FC<ResultsProps> = ({
   );
 
   const [dispatcherNote, setDispatcherNote] = useState<DispatcherNoteData | null>(null);
+  /** Who wrote the note: Gemini, or the deterministic code fallback (no key, limit reached, error). */
+  const [noteSource, setNoteSource] = useState<'gemini' | 'code'>('gemini');
   const [isNoteLoading, setIsNoteLoading] = useState<boolean>(false);
   const [copiedPlan, setCopiedPlan] = useState<boolean>(false);
 
@@ -174,13 +176,14 @@ export const Results: React.FC<ResultsProps> = ({
           data.telemetry || data.note
         );
         setDispatcherNote(data.note);
+        setNoteSource('gemini');
       } else {
-        const fallback = buildDeterministicFallbackNote(verifiedJsonPayload);
-        setDispatcherNote(fallback);
+        setDispatcherNote(buildDeterministicFallbackNote(verifiedJsonPayload));
+        setNoteSource('code');
       }
     } catch {
-      const fallback = buildDeterministicFallbackNote(verifiedJsonPayload);
-      setDispatcherNote(fallback);
+      setDispatcherNote(buildDeterministicFallbackNote(verifiedJsonPayload));
+      setNoteSource('code');
     } finally {
       setIsNoteLoading(false);
     }
@@ -583,8 +586,16 @@ export const Results: React.FC<ResultsProps> = ({
       <div className="manifest-sheet overflow-hidden">
         <ManifestSheetHeader
           manifestNo="DISPATCH NOTE VP-ARGON-02"
-          title={`DISPATCHER'S NOTE (${GEMINI_CONFIG.MODEL_NAME.toUpperCase()})`}
-          subtitle="Written strictly from the verified packer, verifier, and cost engine JSON. Every number in the note is checked in code."
+          title={
+            noteSource === 'gemini'
+              ? `DISPATCHER'S NOTE (${GEMINI_CONFIG.MODEL_NAME.toUpperCase()})`
+              : "DISPATCHER'S NOTE (WRITTEN BY CODE)"
+          }
+          subtitle={
+            noteSource === 'gemini'
+              ? 'Written strictly from the verified packer, verifier, and cost engine JSON. Every number in the note is checked in code.'
+              : 'Gemini is unavailable right now (no API key or demo limit reached), so this note is a code template filled from the verified JSON. Every number is still checked.'
+          }
           rightBadge={
             <div className="flex items-center gap-2">
               {dispatcherNote && !isNoteLoading && (

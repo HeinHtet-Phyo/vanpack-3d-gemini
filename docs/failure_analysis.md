@@ -9,6 +9,7 @@ test that fails on the old code and passes on the fix.
 | 2 | Packer: stacking under overhangs | Property test (fast-check) | Packer could place cargo on a fragile or non-stackable item |
 | 3 | Cost engine: congestion postcode | Unit test | Demo route to SE1 7PB was not flagged for the Congestion Charge |
 | 4 | Dispatcher's Note number check | Unit test | A note saying "£1,000,000" could be stamped FIGURES CHECKED ✓ |
+| 5 | 3D loading list: page scroll | Playwright (iPhone 13) | On phones the page jumped down to the loading list on every animation step |
 
 ---
 
@@ -93,6 +94,27 @@ the Small Studio demo.
 
 **Fix:** match the whole grouped number (`\d{1,3}(?:,\d{3})+`) and strip all its commas at once.
 Lists such as `1,2` and `3, 500` are still read as separate numbers.
+
+## 5. The loading animation scrolled the whole page on phones
+
+**Input:** iPhone 13 viewport, Small Studio demo, press **Play loading** while reading the answer.
+
+**Wrong result:** `window.scrollY` changed by **238 px** within 2.5 s; the page kept jumping to
+the loading-sequence list. Found while reviewing the Playwright screenshots, which kept showing the
+wrong part of the page.
+
+**Cause:** each animation step highlights the current row with
+`row.scrollIntoView({ block: 'nearest' })`. `scrollIntoView` scrolls **every** scrollable
+ancestor, including the window. On desktop the list sits beside the 3D view, so this was barely
+visible; on a phone the list is below the fold, so the page scrolled.
+
+**Fix:** scroll only the list container (`list.scrollBy(...)`) when the row is outside it
+(`src/features/scene3d.tsx`). `e2e/demo.spec.ts` now asserts the page does not move during playback
+(fails at 238 px before the fix, passes after).
+
+Also fixed in the same pass (layout, not logic): step tabs were truncated on a 390 px screen
+("1 YOUR STUF"), and the sticky header plus step bar used about 21% of the screen. On phones the
+header now scrolls away and the tabs use short labels.
 
 ---
 

@@ -233,13 +233,17 @@ export const Scene3D: React.FC<Scene3DProps> = ({
     return () => window.clearInterval(timer);
   }, [isPlaying, playbackSpeed, totalSteps, activeProof.placedItems]);
 
-  // Auto-scroll checklist to selected item
+  // Auto-scroll the checklist (only the list itself) to the selected item. scrollIntoView would
+  // also scroll the page, which on phones yanked the user down to this list on every animation
+  // step (see docs/failure_analysis.md #5).
   useEffect(() => {
-    if (selectedInstanceId && rowRefs.current[selectedInstanceId]) {
-      rowRefs.current[selectedInstanceId]?.scrollIntoView({
-        behavior: 'smooth',
-        block: 'nearest',
-      });
+    const row = selectedInstanceId ? rowRefs.current[selectedInstanceId] : null;
+    const list = row?.closest('.overflow-y-auto') as HTMLElement | null;
+    if (!row || !list) return;
+    const r = row.getBoundingClientRect();
+    const l = list.getBoundingClientRect();
+    if (r.top < l.top || r.bottom > l.bottom) {
+      list.scrollBy({ top: r.top - l.top - (l.height - r.height) / 2, behavior: 'smooth' });
     }
   }, [selectedInstanceId]);
 

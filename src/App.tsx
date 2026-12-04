@@ -245,8 +245,8 @@ export default function App() {
       {/* ================================================================= */}
       {/* TOP BAR: BRANDING + "▶ JUDGE TOUR (60S)" + "HOW IT WORKS"         */}
       {/* ================================================================= */}
-      <header className="border-b-2 border-[#1B1A17] bg-[#EBE3D5] sticky top-0 z-30">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-4">
+      <header className="border-b-2 border-[#1B1A17] bg-[#EBE3D5] sm:sticky sm:top-0 z-30">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 sm:py-3 flex flex-wrap items-center justify-between gap-2.5 sm:gap-4">
           {/* Brand Title */}
           <button
             type="button"
@@ -322,20 +322,23 @@ export default function App() {
                 [
                   {
                     num: 1,
+                    short: '1 STUFF',
                     title: '1 YOUR STUFF',
                     sub: `${items.length} item types`,
                   },
                   {
                     num: 2,
+                    short: '2 MOVE',
                     title: '2 YOUR MOVE',
                     sub: `${moveConfig.fromPostcode} → ${moveConfig.toPostcode}`,
                   },
                   {
                     num: 3,
+                    short: '3 ANSWER',
                     title: '3 YOUR ANSWER',
                     sub: '3D Van & Total Cost',
                   },
-                ] as { num: 1 | 2 | 3; title: string; sub: string }[]
+                ] as { num: 1 | 2 | 3; short: string; title: string; sub: string }[]
               ).map((step) => {
                 const isActive = currentStep === step.num;
                 const isDone = currentStep > step.num;
@@ -344,7 +347,7 @@ export default function App() {
                     key={step.num}
                     type="button"
                     onClick={() => setCurrentStep(step.num)}
-                    className={`px-3 py-2.5 border-2 border-[#1B1A17] text-left transition-all cursor-pointer flex items-center justify-between gap-2 ${
+                    className={`px-2 sm:px-3 py-2 sm:py-2.5 border-2 border-[#1B1A17] text-left transition-all cursor-pointer flex items-center justify-between gap-2 ${
                       isActive
                         ? 'bg-[#F2D21B] text-[#1B1A17] shadow-[3px_3px_0_#1B1A17] font-extrabold'
                         : isDone
@@ -354,7 +357,8 @@ export default function App() {
                   >
                     <div className="truncate">
                       <div className="font-display text-base sm:text-xl font-extrabold tracking-wide leading-none">
-                        {step.title}
+                        <span className="sm:hidden">{step.short}</span>
+                        <span className="hidden sm:inline">{step.title}</span>
                       </div>
                       <div className="hidden sm:block font-mono text-[11px] opacity-85 mt-1 truncate">
                         {step.sub}
@@ -375,7 +379,7 @@ export default function App() {
 
       {/* Active Judge Tour Caption Banner */}
       {activeTourStage && (
-        <div className="bg-[#F2D21B] border-b-2 border-[#1B1A17] px-4 py-3 sticky top-[118px] z-20 shadow-[0_4px_0_#1B1A17]">
+        <div className="bg-[#F2D21B] border-b-2 border-[#1B1A17] px-4 py-3 sticky top-0 sm:top-[118px] z-20 shadow-[0_4px_0_#1B1A17]">
           <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3 font-mono text-xs sm:text-sm">
             <div className="flex items-center gap-2.5 text-[#1B1A17] font-bold">
               <span className="px-2 py-0.5 bg-[#1B1A17] text-[#F2D21B] uppercase">
