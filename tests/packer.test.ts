@@ -1,0 +1,103 @@
+import { describe, it, expect } from 'vitest';
+import {
+  packVan,
+  getValidOrientations,
+} from '../src/features/packer';
+import { evaluateAllVans, verifyVanPacking } from '../src/features/verifier';
+import { DEFAULT_VANS } from '../src/features/vans';
+import { getSmallStudioDemoItems } from '../src/data/demoMove';
+import { TEST_VAN, makeItem, place } from './helpers';
+
+const van = (id: string) => DEFAULT_VANS.find((v) => v.id === id)!;
+
+describe('packer: the demo move (Small Studio Flat Move)', () => {
+  const items = getSmallStudioDemoItems();
+
+  it('Small van fails because the single mattress is 10 cm too long', () => {
+    const proof = verifyVanPacking(van('small'), items);
+    expect(proof.fitsAll).toBe(false);
+    const mattress = proof.leftoverItems.find((l) => l.name.includes('Mattress'))!;
+    expect(mattress).toBeDefined();
+    expect(mattress.leftoverReason).toBe(
+      "Single Mattress (UK) 190cm is longer than the Small Van's 180cm floor"
+    );
+    expect(190 - van('small').length_cm).toBe(10);
+  });
+
+  it('Medium van passes all 6 checks', () => {
+    const proof = verifyVanPacking(van('medium'), items);
+    expect(proof.fitsAll).toBe(true);
+    expect(proof.checks.every((c) => c.passed)).toBe(true);
+    expect(proof.leftoverItems).toHaveLength(0);
+  });
+
+  it('recommends the Medium van, saving £30/day vs the Luton', () => {
+    const result = evaluateAllVans(DEFAULT_VANS, items);
+    expect(result.recommendedVanId).toBe('medium');
+    expect(result.savingsGbp).toBe(30);
+  });
+});
+
+describe('packer: rotation', () => {
+  const narrowVan = { ...TEST_VAN, length_cm: 100, width_cm: 180, height_cm: 100 };
+  const long = makeItem({ id: 'rail', width_cm: 170, depth_cm: 60, height_cm: 40, category: 'Misc' });
+
+  it('turns an item 90° to fit when rotation is allowed', () => {
+    const { placedItems, leftoverItems } = packVan(narrowVan, [long]);
+    expect(leftoverItems).toHaveLength(0);
+    expect(placedItems[0].w_cm).toBe(60);
+    expect(placedItems[0].d_cm).toBe(170);
+  });
+
+  it('leaves it behind when rotation is not allowed', () => {
+    const { placedItems, leftoverItems } = packVan(narrowVan, [{ ...long, can_rotate: false }]);
+    expect(placedItems).toHaveLength(0);
+    expect(leftoverItems).toHaveLength(1);
+  });
+
+  it('stands a mattress on edge but never tips a non-rotatable item', () => {
+    const mattress = makeItem({ name: 'Mattress', category: 'Furniture', width_cm: 90, depth_cm: 190, height_cm: 20 });
+    expect(getValidOrientations(mattress).some((o) => o.h === 90 || o.h === 190)).toBe(true);
+    expect(getValidOrientations({ ...mattress, can_rotate: false })).toHaveLength(1);
+  });
+});
+
+describe('packer: edge cases', () => {
+  it('handles an empty inventory', () => {
+    expect(packVan(TEST_VAN, [])).toEqual({ placedItems: [], leftoverItems: [] });
+    const proof = verifyVanPacking(TEST_VAN, []);
+    expect(proof.fitsAll).toBe(true);
+    expect(proof.usedVolumeM3).toBe(0);
+  });
+
+  it('rejects a single item bigger than every van, with a reason', () => {
+    const huge = makeItem({ id: 'huge', name: 'Grand Piano Crate', width_cm: 800, depth_cm: 300, height_cm: 300, can_rotate: true });
+    const result = evaluateAllVans(DEFAULT_VANS, [huge], true);
+    expect(result.recommendedVanId).toBeNull();
+    for (const v of DEFAULT_VANS) {
+      const proof = result.vanProofs[v.id];
+      expect(proof.fitsAll).toBe(false);
+      expect(proof.leftoverItems[0].leftoverReason).toMatch(/longer than|taller than/);
+    }
+  });
+
+  it('leaves items behind once the payload is used up', () => {
+    const heavy = makeItem({ id: 'safe', quantity: 3, weight_kg: 200 });
+    const { placedItems, leftoverItems } = packVan(TEST_VAN, [heavy]); // 500 kg limit
+    expect(placedItems).toHaveLength(2);
+    expect(leftoverItems).toHaveLength(1);
+    expect(leftoverItems[0].leftoverReason).toMatch(/payload/);
+  });
+
+  it('expands quantity into separate pieces', () => {
+    const { placedItems } = packVan(TEST_VAN, [makeItem({ id: 'box', quantity: 5, width_cm: 30, depth_cm: 30, height_cm: 30 })]);
+    expect(placedItems.map((p) => p.instanceId).sort()).toEqual(['box-1', 'box-2', 'box-3', 'box-4', 'box-5']);
+  });
+
+  it('never stacks anything on a fragile item', () => {
+    const tv = makeItem({ id: 'tv', fragile: true, can_stack_on_top: false, width_cm: 190, depth_cm: 140, height_cm: 20, can_rotate: false });
+    const boxes = makeItem({ id: 'box', quantity: 4, width_cm: 40, depth_cm: 40, height_cm: 40 });
+    const proof = verifyVanPacking(TEST_VAN, [tv, boxes]);
+    expect(proof.checks.find((c) => c.id === 'fragile')!.passed).toBe(true);
+  });
+});
