@@ -1,0 +1,430 @@
+{
+  "generated_by": "scripts/benchmark.ts",
+  "seed": 42,
+  "moves": 50,
+  "moves_by_size": {
+    "studio": 13,
+    "1-bed": 13,
+    "2-bed": 12,
+    "3-bed": 12
+  },
+  "pieces_per_move": {
+    "min": 13,
+    "median": 33,
+    "max": 87
+  },
+  "vans": 10,
+  "baseline": "largest-volume-first, no rotation, first valid extreme point; same gap/support/fragile/payload rules",
+  "node": "v22.23.4",
+  "summary": {
+    "vanpack": {
+      "fit_rate_pct_all_vans": 36.8,
+      "runtime_ms_median": 1.06,
+      "runtime_ms_p95": 18.37,
+      "verifier_checks_1_to_5_pass_pct": 100,
+      "utilisation_pct_in_recommended_van": {
+        "median": 27.1,
+        "min": 16.9,
+        "max": 46.6,
+        "n": 28
+      },
+      "moves_with_no_fitting_car_licence_van": 22,
+      "recommended_by_size": {
+        "studio": [
+          [
+            "large",
+            4
+          ],
+          [
+            "xlwb",
+            1
+          ],
+          [
+            "lwb_medium",
+            4
+          ],
+          [
+            "medium",
+            4
+          ]
+        ],
+        "1-bed": [
+          [
+            "luton",
+            6
+          ],
+          [
+            "large",
+            4
+          ],
+          [
+            "xlwb",
+            2
+          ],
+          [
+            "lwb_medium",
+            1
+          ]
+        ],
+        "2-bed": [
+          [
+            "none",
+            10
+          ],
+          [
+            "luton_xl",
+            2
+          ]
+        ],
+        "3-bed": [
+          [
+            "none",
+            12
+          ]
+        ]
+      }
+    },
+    "baseline": {
+      "fit_rate_pct_all_vans": 17.2,
+      "runtime_ms_median": 0.04,
+      "runtime_ms_p95": 0.36,
+      "verifier_checks_1_to_5_pass_pct": 100,
+      "utilisation_pct_in_recommended_van": {
+        "median": 14.1,
+        "min": 7.6,
+        "max": 30.2,
+        "n": 11
+      },
+      "moves_with_no_fitting_car_licence_van": 39,
+      "recommended_by_size": {
+        "studio": [
+          [
+            "none",
+            2
+          ],
+          [
+            "luton_xl",
+            3
+          ],
+          [
+            "xlwb",
+            1
+          ],
+          [
+            "medium",
+            3
+          ],
+          [
+            "luton",
+            4
+          ]
+        ],
+        "1-bed": [
+          [
+            "none",
+            13
+          ]
+        ],
+        "2-bed": [
+          [
+            "none",
+            12
+          ]
+        ],
+        "3-bed": [
+          [
+            "none",
+            12
+          ]
+        ]
+      }
+    }
+  },
+  "recommendation_vs_baseline": {
+    "vanpack_cheaper": 25,
+    "same_van_price": 25,
+    "baseline_cheaper": 0
+  },
+  "per_van": [
+    {
+      "van": "micro",
+      "label": "Micro Van",
+      "dims_cm": "150×120×110",
+      "volume_m3": 1.98,
+      "vanpack": {
+        "fit_rate_pct": 0,
+        "fits": 0,
+        "utilisation_pct_when_fits": null,
+        "utilisation_pct_all": 58.4,
+        "share_of_move_volume_loaded_pct": 24.8,
+        "runtime_ms_median": 0.14,
+        "runtime_ms_p95": 0.4,
+        "verifier_checks_1_to_5_pass_pct": 100,
+        "nothing_lost_or_duplicated_pct": 100
+      },
+      "baseline": {
+        "fit_rate_pct": 0,
+        "fits": 0,
+        "utilisation_pct_when_fits": null,
+        "utilisation_pct_all": 58,
+        "share_of_move_volume_loaded_pct": 24.5,
+        "runtime_ms_median": 0.01,
+        "runtime_ms_p95": 0.05,
+        "verifier_checks_1_to_5_pass_pct": 100,
+        "nothing_lost_or_duplicated_pct": 100
+      }
+    },
+    {
+      "van": "small",
+      "label": "Small Van",
+      "dims_cm": "180×150×120",
+      "volume_m3": 3.24,
+      "vanpack": {
+        "fit_rate_pct": 0,
+        "fits": 0,
+        "utilisation_pct_when_fits": null,
+        "utilisation_pct_all": 55.3,
+        "share_of_move_volume_loaded_pct": 33.5,
+        "runtime_ms_median": 0.31,
+        "runtime_ms_p95": 0.84,
+        "verifier_checks_1_to_5_pass_pct": 100,
+        "nothing_lost_or_duplicated_pct": 100
+      },
+      "baseline": {
+        "fit_rate_pct": 0,
+        "fits": 0,
+        "utilisation_pct_when_fits": null,
+        "utilisation_pct_all": 58.7,
+        "share_of_move_volume_loaded_pct": 36.8,
+        "runtime_ms_median": 0.02,
+        "runtime_ms_p95": 0.05,
+        "verifier_checks_1_to_5_pass_pct": 100,
+        "nothing_lost_or_duplicated_pct": 100
+      }
+    },
+    {
+      "van": "medium",
+      "label": "Medium Van",
+      "dims_cm": "255×175×140",
+      "volume_m3": 6.25,
+      "vanpack": {
+        "fit_rate_pct": 8,
+        "fits": 4,
+        "utilisation_pct_when_fits": 24.2,
+        "utilisation_pct_all": 51.8,
+        "share_of_move_volume_loaded_pct": 51,
+        "runtime_ms_median": 0.53,
+        "runtime_ms_p95": 1.61,
+        "verifier_checks_1_to_5_pass_pct": 100,
+        "nothing_lost_or_duplicated_pct": 100
+      },
+      "baseline": {
+        "fit_rate_pct": 6,
+        "fits": 3,
+        "utilisation_pct_when_fits": 24.3,
+        "utilisation_pct_all": 46.4,
+        "share_of_move_volume_loaded_pct": 51.3,
+        "runtime_ms_median": 0.03,
+        "runtime_ms_p95": 0.08,
+        "verifier_checks_1_to_5_pass_pct": 100,
+        "nothing_lost_or_duplicated_pct": 100
+      }
+    },
+    {
+      "van": "lwb_medium",
+      "label": "LWB Medium Van",
+      "dims_cm": "300×175×170",
+      "volume_m3": 8.93,
+      "vanpack": {
+        "fit_rate_pct": 18,
+        "fits": 9,
+        "utilisation_pct_when_fits": 23.4,
+        "utilisation_pct_all": 47.6,
+        "share_of_move_volume_loaded_pct": 64.1,
+        "runtime_ms_median": 1.2,
+        "runtime_ms_p95": 3.38,
+        "verifier_checks_1_to_5_pass_pct": 100,
+        "nothing_lost_or_duplicated_pct": 100
+      },
+      "baseline": {
+        "fit_rate_pct": 6,
+        "fits": 3,
+        "utilisation_pct_when_fits": 17,
+        "utilisation_pct_all": 38.9,
+        "share_of_move_volume_loaded_pct": 57.7,
+        "runtime_ms_median": 0.04,
+        "runtime_ms_p95": 0.1,
+        "verifier_checks_1_to_5_pass_pct": 100,
+        "nothing_lost_or_duplicated_pct": 100
+      }
+    },
+    {
+      "van": "large",
+      "label": "Large Van",
+      "dims_cm": "340×178×190",
+      "volume_m3": 11.5,
+      "vanpack": {
+        "fit_rate_pct": 34,
+        "fits": 17,
+        "utilisation_pct_when_fits": 23.5,
+        "utilisation_pct_all": 43.9,
+        "share_of_move_volume_loaded_pct": 73.5,
+        "runtime_ms_median": 2.61,
+        "runtime_ms_p95": 7.43,
+        "verifier_checks_1_to_5_pass_pct": 100,
+        "nothing_lost_or_duplicated_pct": 100
+      },
+      "baseline": {
+        "fit_rate_pct": 6,
+        "fits": 3,
+        "utilisation_pct_when_fits": 13.2,
+        "utilisation_pct_all": 35.7,
+        "share_of_move_volume_loaded_pct": 63.5,
+        "runtime_ms_median": 0.04,
+        "runtime_ms_p95": 0.12,
+        "verifier_checks_1_to_5_pass_pct": 100,
+        "nothing_lost_or_duplicated_pct": 100
+      }
+    },
+    {
+      "van": "xlwb",
+      "label": "Sprinter XLWB",
+      "dims_cm": "430×178×190",
+      "volume_m3": 14.54,
+      "vanpack": {
+        "fit_rate_pct": 40,
+        "fits": 20,
+        "utilisation_pct_when_fits": 19.6,
+        "utilisation_pct_all": 39.1,
+        "share_of_move_volume_loaded_pct": 80.1,
+        "runtime_ms_median": 2.57,
+        "runtime_ms_p95": 14.71,
+        "verifier_checks_1_to_5_pass_pct": 100,
+        "nothing_lost_or_duplicated_pct": 100
+      },
+      "baseline": {
+        "fit_rate_pct": 8,
+        "fits": 4,
+        "utilisation_pct_when_fits": 11.5,
+        "utilisation_pct_all": 33.9,
+        "share_of_move_volume_loaded_pct": 70.4,
+        "runtime_ms_median": 0.06,
+        "runtime_ms_p95": 0.2,
+        "verifier_checks_1_to_5_pass_pct": 100,
+        "nothing_lost_or_duplicated_pct": 100
+      }
+    },
+    {
+      "van": "luton",
+      "label": "Luton Van",
+      "dims_cm": "400×200×220",
+      "volume_m3": 17.6,
+      "vanpack": {
+        "fit_rate_pct": 50,
+        "fits": 25,
+        "utilisation_pct_when_fits": 18.6,
+        "utilisation_pct_all": 33.7,
+        "share_of_move_volume_loaded_pct": 83.7,
+        "runtime_ms_median": 2.69,
+        "runtime_ms_p95": 9.62,
+        "verifier_checks_1_to_5_pass_pct": 100,
+        "nothing_lost_or_duplicated_pct": 100
+      },
+      "baseline": {
+        "fit_rate_pct": 14,
+        "fits": 7,
+        "utilisation_pct_when_fits": 10.4,
+        "utilisation_pct_all": 33.1,
+        "share_of_move_volume_loaded_pct": 81,
+        "runtime_ms_median": 0.08,
+        "runtime_ms_p95": 0.28,
+        "verifier_checks_1_to_5_pass_pct": 100,
+        "nothing_lost_or_duplicated_pct": 100
+      }
+    },
+    {
+      "van": "luton_xl",
+      "label": "Luton XL",
+      "dims_cm": "450×210×230",
+      "volume_m3": 21.74,
+      "vanpack": {
+        "fit_rate_pct": 56,
+        "fits": 28,
+        "utilisation_pct_when_fits": 17.2,
+        "utilisation_pct_all": 28.1,
+        "share_of_move_volume_loaded_pct": 85.7,
+        "runtime_ms_median": 2.89,
+        "runtime_ms_p95": 9.92,
+        "verifier_checks_1_to_5_pass_pct": 100,
+        "nothing_lost_or_duplicated_pct": 100
+      },
+      "baseline": {
+        "fit_rate_pct": 22,
+        "fits": 11,
+        "utilisation_pct_when_fits": 9.4,
+        "utilisation_pct_all": 29.6,
+        "share_of_move_volume_loaded_pct": 86.3,
+        "runtime_ms_median": 0.08,
+        "runtime_ms_p95": 0.3,
+        "verifier_checks_1_to_5_pass_pct": 100,
+        "nothing_lost_or_duplicated_pct": 100
+      }
+    },
+    {
+      "van": "truck_75t",
+      "label": "7.5t Truck",
+      "dims_cm": "600×240×240",
+      "volume_m3": 34.56,
+      "vanpack": {
+        "fit_rate_pct": 76,
+        "fits": 38,
+        "utilisation_pct_when_fits": 16.3,
+        "utilisation_pct_all": 22.8,
+        "share_of_move_volume_loaded_pct": 96.5,
+        "runtime_ms_median": 2.88,
+        "runtime_ms_p95": 35.65,
+        "verifier_checks_1_to_5_pass_pct": 100,
+        "nothing_lost_or_duplicated_pct": 100
+      },
+      "baseline": {
+        "fit_rate_pct": 54,
+        "fits": 27,
+        "utilisation_pct_when_fits": 11.1,
+        "utilisation_pct_all": 21.4,
+        "share_of_move_volume_loaded_pct": 92.7,
+        "runtime_ms_median": 0.08,
+        "runtime_ms_p95": 0.63,
+        "verifier_checks_1_to_5_pass_pct": 100,
+        "nothing_lost_or_duplicated_pct": 100
+      }
+    },
+    {
+      "van": "lorry_18t",
+      "label": "18t Removal Lorry",
+      "dims_cm": "750×245×260",
+      "volume_m3": 47.78,
+      "vanpack": {
+        "fit_rate_pct": 86,
+        "fits": 43,
+        "utilisation_pct_when_fits": 14.2,
+        "utilisation_pct_all": 17.4,
+        "share_of_move_volume_loaded_pct": 98.8,
+        "runtime_ms_median": 3.15,
+        "runtime_ms_p95": 45.28,
+        "verifier_checks_1_to_5_pass_pct": 100,
+        "nothing_lost_or_duplicated_pct": 100
+      },
+      "baseline": {
+        "fit_rate_pct": 56,
+        "fits": 28,
+        "utilisation_pct_when_fits": 8.6,
+        "utilisation_pct_all": 16.5,
+        "share_of_move_volume_loaded_pct": 95.5,
+        "runtime_ms_median": 0.08,
+        "runtime_ms_p95": 1,
+        "verifier_checks_1_to_5_pass_pct": 100,
+        "nothing_lost_or_duplicated_pct": 100
+      }
+    }
+  ]
+}

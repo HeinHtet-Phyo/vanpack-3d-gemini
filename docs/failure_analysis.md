@@ -96,6 +96,20 @@ Lists such as `1,2` and `3, 500` are still read as separate numbers.
 
 ---
 
+## How much did #1 and #2 matter on realistic moves?
+
+Running the pre-fix packer (commit `891b982`) on the 50 benchmark moves × 10 vans
+(`scripts/benchmark.ts`, seed 42) and auditing its output with the current verifier:
+
+| | Packings | Broke a stacking rule (checks 1–5) | Vans that fit everything |
+|---|---|---|---|
+| Before fixes | 500 | **20 (4%)** | 184 |
+| After fixes | 500 | **0** | 184 |
+
+All 20 bad packings were in vans that already failed because of leftovers, so no recommendation
+changed on this benchmark. The bugs still mattered: the property tests found random moves where
+they produced an invalid plan or rejected a van that fits.
+
 ## Known limitation (not a bug, kept as a documented test)
 
 The number check proves every figure in Gemini's note **exists** in the verified data, not that it
