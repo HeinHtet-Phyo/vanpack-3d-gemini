@@ -29,15 +29,20 @@ export const GEMINI_CONFIG = {
   },
 } as const;
 
+/** True in `vite build` output. False in dev, in tests and on the server (tsx). */
+const IS_PRODUCTION_BUILD = Boolean((import.meta as any).env?.PROD);
+
 /**
  * Structured client-side telemetry logger for Gemini interactions.
- * Logs prompt, model configuration, and response output directly to browser console.
+ * Logs prompt, model configuration, and response output to the browser console in development only.
  *
  * @param action - Descriptive label for the call (e.g. 'Photo Item Detection')
  * @param payload - Request data or prompt summary
  * @param result - Response data or error
  */
 export function logGeminiTelemetry(action: string, payload: any, result: any) {
+  // Development aid only: production builds never print prompts or model output to the console.
+  if (IS_PRODUCTION_BUILD) return;
   if (typeof console !== 'undefined' && console.groupCollapsed) {
     console.groupCollapsed(`[VanPack 3D Telemetry] Gemini: ${action}`);
     console.log('Primary Model:', GEMINI_CONFIG.MODEL_NAME);

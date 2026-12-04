@@ -284,13 +284,15 @@ export async function detectItemsFromSinglePhoto(
         const status = response.status;
         const errMsg =
           data?.error || `Gemini photo detection failed (HTTP ${status})`;
+        // The server's own limits won't change on an immediate retry, so don't hammer it.
+        const final = ['NOT_CONFIGURED', 'RATE_LIMITED', 'DAILY_CAP', 'BAD_REQUEST', 'TOO_LARGE'].includes(data?.code);
         const isTransient =
-          status === 429 ||
+          !final && (status === 429 ||
           status === 503 ||
           errMsg.includes('429') ||
           errMsg.includes('503') ||
           errMsg.toLowerCase().includes('overloaded') ||
-          errMsg.toLowerCase().includes('exhausted');
+          errMsg.toLowerCase().includes('exhausted'));
 
         logGeminiTelemetry(
           `Single Photo Detection (${photo.name}) Attempt ${attempt} Failed`,
