@@ -1,6 +1,10 @@
 /**
  * Seeded random UK house moves (studio → 3-bed) for the packer benchmark.
  * Item sizes are typical UK retail sizes with ±10% jitter; quantities scale with move size.
+ * Volumes (net item volume, seed 42) are checked against published UK removal guides in
+ * docs/assumptions.md: guides quote the van space a move needs (items + packing loss) for fully
+ * furnished homes, so these net volumes are deliberately below them, especially for London renters
+ * moving out of furnished flats.
  */
 import { InventoryItem, ItemCategory } from '../src/types';
 
@@ -56,12 +60,13 @@ export type MoveSize = 'studio' | '1-bed' | '2-bed' | '3-bed';
 const RECIPES: Record<MoveSize, [string, number, number][]> = {
   studio: [
     ['singleMattress', 0, 1], ['doubleMattress', 0, 1], ['bedFrame', 1, 1], ['desk', 0, 1], ['officeChair', 0, 1],
-    ['mediumBox', 6, 12], ['largeBox', 1, 3], ['suitcase', 1, 2], ['monitor', 0, 1], ['plant', 0, 1], ['lamp', 0, 1],
+    ['armchair', 0, 1], ['drawers', 0, 1], ['bookshelf', 0, 1],
+    ['mediumBox', 8, 15], ['largeBox', 2, 4], ['suitcase', 1, 2], ['monitor', 0, 1], ['plant', 0, 1], ['lamp', 0, 1],
   ],
   '1-bed': [
-    ['doubleMattress', 1, 1], ['bedFrame', 1, 1], ['sofa2', 1, 1], ['desk', 0, 1], ['officeChair', 0, 1],
-    ['bookshelf', 0, 1], ['drawers', 0, 1], ['tv', 0, 1], ['bedside', 1, 2], ['mediumBox', 10, 18], ['largeBox', 2, 5],
-    ['suitcase', 1, 3], ['plant', 0, 2], ['lamp', 0, 1],
+    ['doubleMattress', 1, 1], ['bedFrame', 1, 1], ['sofa2', 1, 1], ['armchair', 0, 1], ['desk', 0, 1], ['officeChair', 0, 1],
+    ['wardrobe', 0, 1], ['bookshelf', 0, 1], ['drawers', 0, 1], ['tv', 0, 1], ['diningTable', 0, 1], ['diningChair', 0, 2],
+    ['bedside', 1, 2], ['mediumBox', 15, 25], ['largeBox', 3, 6], ['suitcase', 1, 3], ['plant', 0, 2], ['lamp', 0, 1],
   ],
   '2-bed': [
     ['doubleMattress', 1, 2], ['singleMattress', 0, 1], ['bedFrame', 2, 2], ['sofa3', 0, 1], ['sofa2', 0, 1],
