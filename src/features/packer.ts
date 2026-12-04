@@ -216,12 +216,16 @@ export function calculateBaseSupport(
     const isDirectlyBelow = Math.abs(p.y_cm + p.h_cm - y) < 0.5;
     if (!isDirectlyBelow) continue;
 
+    const xOverlap = Math.max(0, Math.min(x + w, p.x_cm + p.w_cm) - Math.max(x, p.x_cm));
+    const zOverlap = Math.max(0, Math.min(z + d, p.z_cm + p.d_cm) - Math.max(z, p.z_cm));
+    // Only items actually underneath the footprint matter. (Previously ANY fragile or
+    // non-stackable item whose top was at this height zeroed the support, even one on
+    // the other side of the van — see docs/failure_analysis.md #1.)
+    if (xOverlap <= 0 || zOverlap <= 0) continue;
+
     if (p.fragile || !p.can_stack_on_top) {
       return 0;
     }
-
-    const xOverlap = Math.max(0, Math.min(x + w, p.x_cm + p.w_cm) - Math.max(x, p.x_cm));
-    const zOverlap = Math.max(0, Math.min(z + d, p.z_cm + p.d_cm) - Math.max(z, p.z_cm));
 
     supportedArea += xOverlap * zOverlap;
   }

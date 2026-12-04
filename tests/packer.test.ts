@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   packVan,
+  calculateBaseSupport,
   getValidOrientations,
 } from '../src/features/packer';
 import { evaluateAllVans, verifyVanPacking } from '../src/features/verifier';
@@ -99,5 +100,17 @@ describe('packer: edge cases', () => {
     const boxes = makeItem({ id: 'box', quantity: 4, width_cm: 40, depth_cm: 40, height_cm: 40 });
     const proof = verifyVanPacking(TEST_VAN, [tv, boxes]);
     expect(proof.checks.find((c) => c.id === 'fragile')!.passed).toBe(true);
+  });
+});
+
+describe('regression: failure_analysis.md #1 (support zeroed by an unrelated item)', () => {
+  it('ignores a non-stackable item that is not underneath', () => {
+    const base = place('base', { x: 0, y: 0, z: 0 }, { w: 50, d: 50, h: 50 });
+    const far = place('sofa', { x: 120, y: 0, z: 0 }, { w: 50, d: 50, h: 50 }, { can_stack_on_top: false });
+    expect(calculateBaseSupport(0, 50, 0, 50, 50, [base, far])).toBe(1);
+  });
+  it('still gives zero support when resting on a non-stackable item', () => {
+    const sofa = place('sofa', { x: 0, y: 0, z: 0 }, { w: 50, d: 50, h: 50 }, { can_stack_on_top: false });
+    expect(calculateBaseSupport(0, 50, 0, 50, 50, [sofa])).toBe(0);
   });
 });
