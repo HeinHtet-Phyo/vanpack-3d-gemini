@@ -49,10 +49,44 @@ export function expandInstanceIds(items: InventoryItem[]): string[] {
  * @param items - List of inventory items with quantities
  * @returns Sorted array of individual item instances
  */
+type Instance = InventoryItem & { instanceIndex: number; instanceId: string };
+
+/** Packing orders tried by packVan. 'legacy' is the original single order, kept as a baseline. */
+export type PackOrder = 'floor-first' | 'legacy' | 'volume' | 'footprint';
+export const PACK_ORDERS: PackOrder[] = ['floor-first', 'legacy', 'volume', 'footprint'];
+
+const vol = (i: InventoryItem) => i.width_cm * i.depth_cm * i.height_cm;
+const footprint = (i: InventoryItem) => i.width_cm * i.depth_cm;
+
+/** Items that should claim floor space first: anything nothing may stand on, and heavy pieces. */
+export function isFloorFirstItem(i: InventoryItem): boolean {
+  return !i.can_stack_on_top || i.category === 'Appliances' || i.weight_kg >= 40;
+}
+
+/**
+ * Re-orders expanded instances for one packing attempt. Fragile items always go last (they sit on
+ * top or near the doors); ties fall back to the item id so every order is deterministic.
+ */
+export function orderInstances(instances: Instance[], order: PackOrder): Instance[] {
+  if (order === 'legacy') return instances; // expandAndSortInventory's order
+  const byKey = (a: Instance, b: Instance, ka: number, kb: number) =>
+    kb - ka || (a.instanceId < b.instanceId ? -1 : a.instanceId > b.instanceId ? 1 : 0);
+  return [...instances].sort((a, b) => {
+    if (a.fragile !== b.fragile) return a.fragile ? 1 : -1;
+    if (order === 'floor-first') {
+      const fa = isFloorFirstItem(a), fb = isFloorFirstItem(b);
+      if (fa !== fb) return fa ? -1 : 1;
+      return byKey(a, b, footprint(a), footprint(b)) || byKey(a, b, vol(a), vol(b));
+    }
+    if (order === 'volume') return byKey(a, b, vol(a), vol(b));
+    return byKey(a, b, footprint(a), footprint(b)) || byKey(a, b, vol(a), vol(b));
+  });
+}
+
 export function expandAndSortInventory(
   items: InventoryItem[]
-): (InventoryItem & { instanceIndex: number; instanceId: string })[] {
-  const instances: (InventoryItem & { instanceIndex: number; instanceId: string })[] = [];
+): Instance[] {
+  const instances: Instance[] = [];
 
   for (const item of items) {
     const qty = Math.max(1, Math.round(item.quantity || 1));
@@ -95,7 +129,17 @@ export function expandAndSortInventory(
  * @param item - The item to generate orientations for
  * @returns Array of width (X), depth (Z), height (Y) orientations
  */
-export function getValidOrientations(item: InventoryItem): Orientation[] {
+/** Long, rigid household items that can safely be laid down or on their side. */
+const LIE_DOWN_OK = /\b(lamp|mirror|rug|ironing|picture|artwork|canvas|frame|pole|rail|curtain|guitar|coat stand|hat stand|broom|mop|vacuum|hoover|ladder|skis?|snowboard|easel)\b/i;
+/** Items that must travel upright (compressor oil, glass, screens, soil, water). */
+const UPRIGHT_ONLY = /\b(fridge|freezer|refrigerator|plant|aquarium|fish ?tank|washing machine|dryer|dishwasher|tv|television|monitor|screen)\b/i;
+
+/** True when an item may be laid down or on its side even though it isn't furniture or a box. */
+export function canLieDown(item: InventoryItem): boolean {
+  return LIE_DOWN_OK.test(item.name) && !UPRIGHT_ONLY.test(item.name);
+}
+
+export function getValidOrientations(item: InventoryItem, allowLieDown = true): Orientation[] {
   const { width_cm: w, depth_cm: d, height_cm: h, can_rotate, name, category } = item;
   const lower = name.toLowerCase();
   const isMattress = lower.includes('mattress');
@@ -114,7 +158,8 @@ export function getValidOrientations(item: InventoryItem): Orientation[] {
   ];
 
   // Upright / on-edge orientations for mattresses, sofas, flat-packs, shelves, and boxes
-  if (isMattress || isBedFrame || isShelving || isSofa || category === 'Furniture' || category === 'Boxes') {
+  const lieDown = allowLieDown && canLieDown(item);
+  if (isMattress || isBedFrame || isShelving || isSofa || category === 'Furniture' || category === 'Boxes' || lieDown) {
     orientations.push(
       { w, d: h, h: d, label: 'On-edge lengthwise' },
       { w: h, d, h: w, label: 'On-edge crosswise' },
@@ -310,18 +355,50 @@ export function getLoadingInstruction(item: PlacedItem, allPlaced?: PlacedItem[]
   return parts.join(', ');
 }
 
+export interface PackResult {
+  placedItems: PlacedItem[];
+  leftoverItems: PlacedItem[];
+}
+
 /**
- * Runs the deterministic 3D bin-packing heuristic for a given van specification.
- *
- * @param van - Van specification
- * @param items - Inventory items list
- * @returns Object containing placedItems and leftoverItems
+ * Packs a van with several item orders and keeps the plan that places the most volume (ties: the
+ * most pieces, then the shorter load from the cab, then the first order tried). Every attempt
+ * obeys the same 6 rules, so the choice can only change which valid plan is returned.
  */
-export function packVan(
+export function packVan(van: VanPreset, items: InventoryItem[]): PackResult {
+  let best: { r: PackResult; vol: number; n: number; reach: number } | null = null;
+  for (const order of PACK_ORDERS) {
+    const r = packVanWithOrder(van, items, order);
+    const placedVol = r.placedItems.reduce((s, p) => s + p.w_cm * p.d_cm * p.h_cm, 0);
+    const reach = r.placedItems.reduce((m, p) => Math.max(m, p.x_cm + p.w_cm), 0);
+    const better =
+      !best ||
+      placedVol > best.vol + 1e-6 ||
+      (Math.abs(placedVol - best.vol) <= 1e-6 && (r.placedItems.length > best.n || (r.placedItems.length === best.n && reach < best.reach)));
+    if (better) best = { r, vol: placedVol, n: r.placedItems.length, reach };
+    if (r.leftoverItems.length === 0) break; // everything fits: no need to try other orders
+  }
+  return best!.r;
+}
+
+/**
+ * The original single-order packer (before Dec 2026): one fixed order, no lying-down of long
+ * items. Kept as a baseline for the benchmark.
+ */
+export function packVanLegacy(van: VanPreset, items: InventoryItem[]): PackResult {
+  return packVanWithOrder(van, items, 'legacy', false);
+}
+
+/**
+ * Runs the deterministic extreme-point 3D bin-packing heuristic with one item order.
+ */
+export function packVanWithOrder(
   van: VanPreset,
-  items: InventoryItem[]
-): { placedItems: PlacedItem[]; leftoverItems: PlacedItem[] } {
-  const instances = expandAndSortInventory(items);
+  items: InventoryItem[],
+  order: PackOrder,
+  allowLieDown = order !== 'legacy'
+): PackResult {
+  const instances = orderInstances(expandAndSortInventory(items), order);
   const placedItems: PlacedItem[] = [];
   const leftoverItems: PlacedItem[] = [];
 
@@ -415,7 +492,7 @@ export function packVan(
       continue;
     }
 
-    const orientations = getValidOrientations(instance);
+    const orientations = getValidOrientations(instance, allowLieDown);
     let bestPlacement: {
       pt: CandidatePoint;
       orient: Orientation;
