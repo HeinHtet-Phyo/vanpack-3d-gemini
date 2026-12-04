@@ -86,6 +86,9 @@ export interface VanPreset {
   requiresSpecialLicence?: boolean;
   /** Descriptive vehicle examples (e.g. Ford Transit Custom) */
   description: string;
+  /** Where the load dimensions and payload come from (spec sheet or hire company page). */
+  specSource?: string;
+  specUrl?: string;
 }
 
 /**
