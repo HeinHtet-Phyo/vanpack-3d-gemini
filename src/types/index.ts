@@ -132,6 +132,8 @@ export interface PlacedItem {
   supportRatio: number;
   /** If true, could not fit inside this van and is an unplaced leftover */
   isLeftover?: boolean;
+  /** Plain-English reason this item was left behind (set by the packer for every leftover) */
+  leftoverReason?: string;
 }
 
 /**

@@ -186,6 +186,60 @@ export function mergeDuplicateItems(
 }
 
 /**
+ * Turns Gemini's raw detected items into InventoryItems. Structurally invalid items are dropped;
+ * numbers are rounded, confidence clamped to 0..1, and unknown categories mapped to "Misc".
+ * Sizes are NOT clamped here: impossible sizes are kept so validateItemSanity can flag them
+ * for the user to fix.
+ */
+export function normalizeGeminiItems(
+  rawItems: unknown[],
+  photo: Pick<UploadedPhoto, 'id' | 'thumbnailUrl'>
+): InventoryItem[] {
+  const timestamp = Date.now();
+  return rawItems.filter(isValidGeminiRawItem).map((raw: any, idx: number) => {
+    let box2d: [number, number, number, number] | undefined;
+    if (Array.isArray(raw.box_2d) && raw.box_2d.length >= 4) {
+      const ymin = Math.max(0, Math.min(1000, Math.round(Number(raw.box_2d[0]) || 0)));
+      const xmin = Math.max(0, Math.min(1000, Math.round(Number(raw.box_2d[1]) || 0)));
+      const ymax = Math.max(ymin + 40, Math.min(1000, Math.round(Number(raw.box_2d[2]) || 1000)));
+      const xmax = Math.max(xmin + 40, Math.min(1000, Math.round(Number(raw.box_2d[3]) || 1000)));
+      box2d = [ymin, xmin, ymax, xmax];
+    } else {
+      // Deterministic grid fallback box if model omitted coordinates
+      const col = idx % 3;
+      const row = Math.floor(idx / 3) % 2;
+      box2d = [
+        180 + row * 360,
+        80 + col * 290,
+        480 + row * 360,
+        340 + col * 290,
+      ];
+    }
+
+    return {
+      id: `gemini-item-${photo.id}-${timestamp}-${idx}`,
+      name: String(raw.name || 'Detected Belonging').trim(),
+      category: normalizeCategory(raw.category),
+      quantity: Math.max(1, Math.round(Number(raw.quantity) || 1)),
+      width_cm: Math.round(Number(raw.width_cm) || 0),
+      depth_cm: Math.round(Number(raw.depth_cm) || 0),
+      height_cm: Math.round(Number(raw.height_cm) || 0),
+      weight_kg: Math.round(Number(raw.weight_kg) || 0),
+      fragile: Boolean(raw.fragile),
+      can_stack_on_top: Boolean(raw.can_stack_on_top),
+      can_rotate: Boolean(raw.can_rotate),
+      confidence: Math.min(1, Math.max(0, Number(raw.confidence) || 0.5)),
+      reasoning_short: String(
+        raw.reasoning_short || 'Compared to the door frame ≈ 200cm'
+      ),
+      photoThumbnail: photo.thumbnailUrl,
+      source: 'photo',
+      box_2d: box2d,
+    };
+  });
+}
+
+/**
  * Sends a SINGLE photo to the server-side Gemini 4 Argon endpoint (/api/gemini/detect-items).
  * Rate-limited to one request per photo. Validates Gemini's JSON in code; if malformed, retries once.
  * Also retries up to 3 times with exponential backoff on 503/429 errors.
@@ -284,48 +338,7 @@ export async function detectItemsFromSinglePhoto(
         data.telemetry?.output || validRawItems
       );
 
-      const timestamp = Date.now();
-      return validRawItems.map((raw: any, idx: number) => {
-        let box2d: [number, number, number, number] | undefined;
-        if (Array.isArray(raw.box_2d) && raw.box_2d.length >= 4) {
-          const ymin = Math.max(0, Math.min(1000, Math.round(Number(raw.box_2d[0]) || 0)));
-          const xmin = Math.max(0, Math.min(1000, Math.round(Number(raw.box_2d[1]) || 0)));
-          const ymax = Math.max(ymin + 40, Math.min(1000, Math.round(Number(raw.box_2d[2]) || 1000)));
-          const xmax = Math.max(xmin + 40, Math.min(1000, Math.round(Number(raw.box_2d[3]) || 1000)));
-          box2d = [ymin, xmin, ymax, xmax];
-        } else {
-          // Deterministic grid fallback box if model omitted coordinates
-          const col = idx % 3;
-          const row = Math.floor(idx / 3) % 2;
-          box2d = [
-            180 + row * 360,
-            80 + col * 290,
-            480 + row * 360,
-            340 + col * 290,
-          ];
-        }
-
-        return {
-          id: `gemini-item-${photo.id}-${timestamp}-${idx}`,
-          name: String(raw.name || 'Detected Belonging').trim(),
-          category: normalizeCategory(raw.category),
-          quantity: Math.max(1, Math.round(Number(raw.quantity) || 1)),
-          width_cm: Math.round(Number(raw.width_cm) || 0),
-          depth_cm: Math.round(Number(raw.depth_cm) || 0),
-          height_cm: Math.round(Number(raw.height_cm) || 0),
-          weight_kg: Math.round(Number(raw.weight_kg) || 0),
-          fragile: Boolean(raw.fragile),
-          can_stack_on_top: Boolean(raw.can_stack_on_top),
-          can_rotate: Boolean(raw.can_rotate),
-          confidence: Math.min(1, Math.max(0, Number(raw.confidence) || 0.5)),
-          reasoning_short: String(
-            raw.reasoning_short || 'Compared to the door frame ≈ 200cm'
-          ),
-          photoThumbnail: photo.thumbnailUrl,
-          source: 'photo',
-          box_2d: box2d,
-        };
-      });
+      return normalizeGeminiItems(validRawItems, photo);
     } catch (err: any) {
       if (attempt >= maxRetries) {
         throw new Error(

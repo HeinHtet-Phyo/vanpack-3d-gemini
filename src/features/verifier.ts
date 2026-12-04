@@ -4,7 +4,7 @@
  */
 
 import { VanPreset, InventoryItem, PlacedItem, VerificationProof, VerificationCheck, MultiVanPackingResult } from '../types';
-import { packVan, calculateBaseSupport, MIN_SUPPORT_RATIO, GAP_CM } from './packer';
+import { packVan, calculateBaseSupport, expandInstanceIds, MIN_SUPPORT_RATIO, GAP_CM } from './packer';
 import { calculatePriceSavings } from './vans';
 
 /**
@@ -156,6 +156,25 @@ export function verifySingleItem(
  */
 export function verifyVanPacking(van: VanPreset, inventory: InventoryItem[]): VerificationProof {
   const { placedItems, leftoverItems } = packVan(van, inventory);
+  return auditPacking(van, inventory, placedItems, leftoverItems);
+}
+
+/**
+ * Audits ANY proposed packing (from the packer, a test, or a future solver) against the
+ * 6 checks. Pure function: it never re-packs, so it can be tested on hand-made placements
+ * and used to independently check the packer's output.
+ *
+ * @param van - Van specification
+ * @param inventory - Original inventory items (used to check every physical item is accounted for)
+ * @param placedItems - Proposed placements inside the van
+ * @param leftoverItems - Items the packer could not place (each must carry a leftoverReason)
+ */
+export function auditPacking(
+  van: VanPreset,
+  inventory: InventoryItem[],
+  placedItems: PlacedItem[],
+  leftoverItems: PlacedItem[]
+): VerificationProof {
 
   const checks: VerificationCheck[] = [];
   const failureReasons: string[] = [];
@@ -309,19 +328,46 @@ export function verifyVanPacking(van: VanPreset, inventory: InventoryItem[]): Ve
   if (!check5Passed) failureReasons.push('Cargo stacked on top of fragile items');
 
   // -------------------------------------------------------------
-  // Check 6: All items placed (0 leftovers)
+  // Check 6: Completeness
+  // Every physical item instance is accounted for exactly once (placed or leftover),
+  // every leftover carries a plain-English reason, and a van only passes with 0 leftovers.
   // -------------------------------------------------------------
-  const check6Passed = leftoverItems.length === 0;
+  const expectedIds = expandInstanceIds(inventory);
+  const seenCounts = new Map<string, number>();
+  for (const it of [...placedItems, ...leftoverItems]) {
+    seenCounts.set(it.instanceId, (seenCounts.get(it.instanceId) || 0) + 1);
+  }
+  const missingIds = expectedIds.filter((id) => !seenCounts.has(id));
+  const duplicatedIds = [...seenCounts.entries()].filter(([, n]) => n > 1).map(([id]) => id);
+  const expectedSet = new Set(expectedIds);
+  const unknownIds = [...seenCounts.keys()].filter((id) => !expectedSet.has(id));
+  const leftoversWithoutReason = leftoverItems.filter(
+    (it) => !it.leftoverReason || it.leftoverReason.trim().length === 0
+  );
+  const accountingOk =
+    missingIds.length === 0 && duplicatedIds.length === 0 && unknownIds.length === 0;
+
+  const check6Passed = accountingOk && leftoversWithoutReason.length === 0 && leftoverItems.length === 0;
+  let check6Explanation: string;
+  if (!accountingOk) {
+    check6Explanation = `Item accounting error: ${missingIds.length} missing, ${duplicatedIds.length} duplicated, ${unknownIds.length} unknown.`;
+  } else if (leftoversWithoutReason.length > 0) {
+    check6Explanation = `${leftoversWithoutReason.length} leftover item(s) have no plain-English reason.`;
+  } else if (leftoverItems.length > 0) {
+    check6Explanation = `${leftoverItems.length} item(s) could not fit inside this van size.`;
+  } else {
+    check6Explanation = `100% of belongings fit in a single trip.`;
+  }
   checks.push({
     id: 'completeness',
     label: `All items fit (${placedItems.length} placed, ${leftoverItems.length} leftover)`,
     passed: check6Passed,
     critical: true,
-    explanation: check6Passed
-      ? `100% of belongings fit in a single trip.`
-      : `${leftoverItems.length} item(s) could not fit inside this van size.`,
+    explanation: check6Explanation,
   });
-  if (!check6Passed) {
+  if (!accountingOk) failureReasons.push('Items lost or duplicated during packing');
+  if (leftoversWithoutReason.length > 0) failureReasons.push('Leftover items missing a reason');
+  if (leftoverItems.length > 0) {
     failureReasons.push(`${leftoverItems.length} item(s) could not fit inside this van`);
   }
 

@@ -4,6 +4,7 @@
  */
 
 import { InventoryItem, VanPreset, PlacedItem } from '../types';
+import { getLeftoverReason } from './vans';
 
 /**
  * Uniform horizontal safety clearance buffer between adjacent items in cm
@@ -26,6 +27,19 @@ interface Orientation {
   d: number;
   h: number;
   label: string;
+}
+
+/**
+ * The instance IDs the packer must account for (one per physical piece).
+ * Shared with the verifier so "nothing lost, nothing duplicated" is checked against one definition.
+ */
+export function expandInstanceIds(items: InventoryItem[]): string[] {
+  const ids: string[] = [];
+  for (const item of items) {
+    const qty = Math.max(1, Math.round(item.quantity || 1));
+    for (let i = 0; i < qty; i++) ids.push(`${item.id}-${i + 1}`);
+  }
+  return ids;
 }
 
 /**
@@ -456,6 +470,10 @@ export function packVan(
         isLeftover: true,
       });
     }
+  }
+
+  for (const lo of leftoverItems) {
+    lo.leftoverReason = getLeftoverReason(lo, van);
   }
 
   return { placedItems, leftoverItems };
