@@ -24,6 +24,9 @@ describe('extractNumbersFromString', () => {
   it('normalises money, decimals and leading zeros', () => {
     expect(extractNumbersFromString('£1,250 and 2.50 and 07 and 4.546L')).toEqual(['1250', '2.5', '7', '4.546']);
   });
+  it('reads multi-group thousands as one number (regression: failure_analysis.md #4)', () => {
+    expect(extractNumbersFromString('a £1,000,000 van')).toEqual(['1000000']);
+  });
   it('does not merge a list like "1,2" or "3, 500"', () => {
     expect(extractNumbersFromString('steps 1,2 and 3, 500')).toEqual(['1', '2', '3', '500']);
   });
@@ -54,6 +57,14 @@ describe('verifyDispatcherNoteNumbers', () => {
 
   it('catches a number hidden in a loading tip', () => {
     const note = { sentences: 'Book it.', loading_tips: ['Fine.', 'Stack 987654 boxes.'] };
+    expect(verifyDispatcherNoteNumbers(note, json).isVerified).toBe(false);
+  });
+
+  it('rejects "£1,000,000" even though 1000 and 0 both appear in the JSON (regression #4)', () => {
+    const str = JSON.stringify(json);
+    expect(str).toMatch(/:1000[,}]/);
+    expect(str).toMatch(/:0[,}]/);
+    const note = { sentences: `Book the ${rv.name} for £1,000,000.`, loading_tips: [] };
     expect(verifyDispatcherNoteNumbers(note, json).isVerified).toBe(false);
   });
 

@@ -1,0 +1,103 @@
+# Failure analysis
+
+Bugs found by the test suite added in December 2026 (after the hackathon). Each has a regression
+test that fails on the old code and passes on the fix.
+
+| # | Area | Found by | Effect for the user |
+|---|---|---|---|
+| 1 | Packer + verifier: base support | Property test (fast-check) | Valid vans rejected; worse packing |
+| 2 | Packer: stacking under overhangs | Property test (fast-check) | Packer could place cargo on a fragile or non-stackable item |
+| 3 | Cost engine: congestion postcode | Unit test | Demo route to SE1 7PB was not flagged for the Congestion Charge |
+| 4 | Dispatcher's Note number check | Unit test | A note saying "£1,000,000" could be stamped FIGURES CHECKED ✓ |
+
+---
+
+## 1. Base support was zeroed by an unrelated item elsewhere in the van
+
+**Input** (`tests/packer.test.ts`, "regression: failure_analysis.md #1"):
+a stackable 50 cm box at the cab wall, and a non-stackable 50 cm sofa 120 cm away on the other side
+of the van. Candidate: a box resting fully on top of the first box (y = 50).
+
+**Wrong result:** `calculateBaseSupport(...) = 0` (should be `1.0`).
+
+**Cause:** the loop rejected the candidate as soon as it saw *any* item whose top was at the same
+height and which was fragile or non-stackable, **before** checking whether that item was actually
+underneath the candidate's footprint.
+
+```ts
+// before
+if (p.fragile || !p.can_stack_on_top) return 0;   // ran for every item at this height
+const xOverlap = ...; const zOverlap = ...;
+```
+
+Two consequences:
+- **Packer:** once any non-stackable or fragile item of height *h* was loaded, every stacking spot at
+  height *h* anywhere in the van was refused, so loads were spread out more than needed.
+- **Verifier:** the verifier re-runs the same function after packing. A box stacked correctly
+  *before* the sofa was loaded would fail check 03 *afterwards*, so a van that actually fits could
+  be marked REJECTED and a bigger, more expensive van recommended.
+
+**How it was found:** the first property-test run (`tests/packer.property.test.ts`) found a random
+move where the packer's own output failed check 03 after 47 cases; fast-check shrank it to 11 items.
+
+**Fix:** skip items whose footprint does not overlap the candidate; only then apply the
+fragile/non-stackable rule (`src/features/packer.ts`, `calculateBaseSupport`).
+
+## 2. A later item could be slid underneath an earlier item's overhang
+
+**Input** (shrunk by fast-check): a Micro van; a 48 × 51 cm stackable board on the floor, a
+50 × 68 cm non-stackable board stacked on it with 72 % support (so 28 % overhangs), then three tiny
+5 cm non-stackable boxes.
+
+**Wrong result:** the packer put a 5 cm box on the floor *under the overhang*, so the board above
+was resting on it. The verifier then failed check 03 (resting on a non-stackable item). In another
+shrunk case the item slid underneath was fragile, and check 05 failed.
+
+**Cause:** the packer only looked **down** from each new item (base support). It never checked
+whether an already placed item would end up **above** the new one. Fragile and non-stackable rules
+are about what is above an item, so they were only enforced in one direction.
+
+**Fix:** new `violatesStackingRules()` in `src/features/packer.ts`, called for every candidate
+position. It rejects a position if the new item would be above a fragile item, if the new item is
+fragile and something is already above it, or if the new item is non-stackable and something
+already rests on its top.
+
+**After the fix:** 9,000 random moves (3 runs × 3,000) with no counterexample; the property test now
+runs 500 cases on every CI build.
+
+## 3. "SE1 7PB" was read as outward code "SE17"
+
+**Input:** `isCentralLondonCongestionPostcode('SE1 7PB')`, the destination in the README's demo
+move (Waterloo, inside the Congestion Charge zone).
+
+**Wrong result:** `false`.
+
+**Cause:** the function strips spaces first ("SE17PB") and then took the outward code with a
+greedy regex `^[A-Z]{1,2}\d[A-Z\d]?`, which matched `SE17` (Walworth). The same thing broke
+`E1 6AN` → `E16`, `N1 9GU` → `N19` and `NW1 6XE` → `NW16`.
+
+**Fix:** a full UK postcode always ends in a 3-character inward code (digit + 2 letters), so the
+outward code is now everything before the last 3 characters. Outward-only input ("SE1") still works.
+`SE17 1AA` and `N19 5AA` are correctly outside the zone.
+
+## 4. "£1,000,000" was read as 1000 and 0
+
+**Input:** a Dispatcher's Note containing `£1,000,000`, checked against the verified JSON for
+the Small Studio demo.
+
+**Wrong result:** the extractor returned `['1000', '0']`. Both numbers are in the verified JSON
+(`max_payload_kg: 1000`, `congestion_cost_gbp: 0`), so the note passed: **FIGURES CHECKED ✓**.
+
+**Cause:** the separator regex `(\d),(\d{3})\b` replaces matches without overlapping, so in
+`1,000,000` it consumed `1,000` and left `,000`.
+
+**Fix:** match the whole grouped number (`\d{1,3}(?:,\d{3})+`) and strip all its commas at once.
+Lists such as `1,2` and `3, 500` are still read as separate numbers.
+
+---
+
+## Known limitation (not a bug, kept as a documented test)
+
+The number check proves every figure in Gemini's note **exists** in the verified data, not that it
+is **used in the right place**: "the van costs £140" passes if 140 is the van's height in cm. See
+`tests/dispatcherNote.test.ts`, "known limitation".

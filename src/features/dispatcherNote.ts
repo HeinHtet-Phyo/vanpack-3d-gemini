@@ -25,7 +25,11 @@ export interface DispatcherNoteData {
  * so every number in Gemini's text can be checked deterministically against the input JSON.
  */
 export function extractNumbersFromString(input: string): string[] {
-  const withoutThousandCommas = input.replace(/(\d),(\d{3})\b/g, '$1$2');
+  // Strip separators from whole grouped numbers ("1,000,000" → "1000000"). The old pairwise
+  // regex only removed every other comma, reading £1,000,000 as 1000 and 0 (failure_analysis.md #4).
+  const withoutThousandCommas = input.replace(/(?<![\d.])\d{1,3}(?:,\d{3})+(?![\d,])/g, (m) =>
+    m.replace(/,/g, '')
+  );
   const matches = withoutThousandCommas.match(/\d+(?:\.\d+)?/g) || [];
   return matches.map((m) => String(Number(m)));
 }
