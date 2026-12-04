@@ -14,3 +14,6 @@ eval/synthetic/models/
 # Playwright
 test-results/
 playwright-report/
+
+# Personal notes (never committed)
+private/
