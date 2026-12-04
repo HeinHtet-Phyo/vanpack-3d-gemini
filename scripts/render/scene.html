@@ -1,0 +1,189 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>html,body{margin:0;background:#000}canvas{display:block}</style>
+<script type="importmap">
+{ "imports": { "three": "/node_modules/three/build/three.module.js", "three/addons/": "/node_modules/three/examples/jsm/" } }
+</script>
+</head>
+<body>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+const W = 1280, H = 960;
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setSize(W, H);
+renderer.setPixelRatio(1);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
+const pmrem = new THREE.PMREMGenerator(renderer);
+const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+
+function noiseTexture(base, variation, stripes) {
+  const c = document.createElement('canvas'); c.width = c.height = 512;
+  const g = c.getContext('2d');
+  g.fillStyle = base; g.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 9000; i++) {
+    const a = Math.random() * variation;
+    g.fillStyle = `rgba(${Math.random() < 0.5 ? '0,0,0' : '255,255,255'},${a})`;
+    g.fillRect(Math.random() * 512, Math.random() * 512, 2, 2);
+  }
+  if (stripes) {
+    for (let y = 0; y < 512; y += 64) { // floorboards
+      g.fillStyle = 'rgba(0,0,0,0.18)'; g.fillRect(0, y, 512, 2);
+      const off = Math.random() * 512;
+      g.fillRect(off, y, 2, 64);
+    }
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  return t;
+}
+
+const loader = new GLTFLoader();
+let current = null;
+
+/** A standard UK internal door: 76 × 198 cm leaf, 4 panels, architrave, lever handle. */
+function makeDoor() {
+  const g = new THREE.Group();
+  const paint = new THREE.MeshStandardMaterial({ color: 0xf3f1ea, roughness: 0.45 });
+  const leafW = 0.76, leafH = 1.98, t = 0.035;
+  const leaf = new THREE.Mesh(new THREE.BoxGeometry(leafW, leafH, t), paint);
+  leaf.position.set(0, leafH / 2, t / 2);
+  leaf.castShadow = leaf.receiveShadow = true;
+  g.add(leaf);
+  const panelMat = new THREE.MeshStandardMaterial({ color: 0xe9e6dc, roughness: 0.5 });
+  for (const [px, py, pw, ph] of [[-0.17, 1.42, 0.26, 0.72], [0.17, 1.42, 0.26, 0.72], [-0.17, 0.5, 0.26, 0.72], [0.17, 0.5, 0.26, 0.72]]) {
+    const p = new THREE.Mesh(new THREE.BoxGeometry(pw, ph, 0.006), panelMat);
+    p.position.set(px, py, t + 0.003); g.add(p);
+  }
+  const arch = new THREE.MeshStandardMaterial({ color: 0xf6f4ee, roughness: 0.4 });
+  const aw = 0.07;
+  for (const [x, y, w, h] of [[-leafW / 2 - aw / 2, leafH / 2 + aw / 2, aw, leafH + aw], [leafW / 2 + aw / 2, leafH / 2 + aw / 2, aw, leafH + aw], [0, leafH + aw / 2, leafW + 2 * aw, aw]]) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.02), arch);
+    m.position.set(x, y, 0.01); m.castShadow = true; g.add(m);
+  }
+  const brass = new THREE.MeshStandardMaterial({ color: 0xb8a06a, metalness: 0.9, roughness: 0.3 });
+  const rose = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.01, 24), brass);
+  rose.rotation.x = Math.PI / 2; rose.position.set(leafW / 2 - 0.07, 1.0, t + 0.005); g.add(rose);
+  const lever = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.015, 0.015), brass);
+  lever.position.set(leafW / 2 - 0.12, 1.0, t + 0.05); g.add(lever);
+  return g;
+}
+
+const LIGHTS = {
+  daylight: { env: 0.55, sun: 2.6, color: 0xfff6e8, dir: [-2.5, 3.2, 3.0], wall: 0xeeeae2 },
+  warm: { env: 0.35, sun: 1.7, color: 0xffd9a8, dir: [2.2, 2.6, 2.5], wall: 0xe8dcc8 },
+  overcast: { env: 0.85, sun: 0.9, color: 0xe8eef8, dir: [0.5, 4.0, 3.0], wall: 0xe4e6e6 },
+};
+
+window.renderScene = async function ({ modelUrl, yawDeg, camera: camPreset, lighting, seed }) {
+  let s = seed >>> 0; const rand = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
+  if (current) { current.traverse((o) => { o.geometry?.dispose?.(); }); }
+  const scene = new THREE.Scene();
+  current = scene;
+  const L = LIGHTS[lighting];
+  scene.environment = envTex;
+  scene.environmentIntensity = L.env;
+  scene.background = new THREE.Color(0x222222);
+
+  // Room: floor, back wall (z = 0), left wall, skirting
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(9, 9), new THREE.MeshStandardMaterial({ map: noiseTexture('#9a7550', 0.10, true), roughness: 0.7 }));
+  floor.material.map.repeat.set(4, 4);
+  floor.rotation.x = -Math.PI / 2; floor.position.set(0.5, 0, 4.5); floor.receiveShadow = true; scene.add(floor);
+  const wallMat = new THREE.MeshStandardMaterial({ map: noiseTexture('#' + L.wall.toString(16), 0.03, false), roughness: 0.95 });
+  // Closed room 9 m wide × 9 m deep × 2.6 m high, so no background shows in any view.
+  const back = new THREE.Mesh(new THREE.PlaneGeometry(9, 2.6), wallMat);
+  back.position.set(0.5, 1.3, 0); back.receiveShadow = true; scene.add(back);
+  const left = new THREE.Mesh(new THREE.PlaneGeometry(9, 2.6), wallMat);
+  left.rotation.y = Math.PI / 2; left.position.set(-4.0, 1.3, 4.5); left.receiveShadow = true; scene.add(left);
+  const right = new THREE.Mesh(new THREE.PlaneGeometry(9, 2.6), wallMat);
+  right.rotation.y = -Math.PI / 2; right.position.set(5.0, 1.3, 4.5); right.receiveShadow = true; scene.add(right);
+  const front = new THREE.Mesh(new THREE.PlaneGeometry(9, 2.6), wallMat);
+  front.rotation.y = Math.PI; front.position.set(0.5, 1.3, 9); scene.add(front);
+  const ceiling = new THREE.Mesh(new THREE.PlaneGeometry(9, 9), new THREE.MeshStandardMaterial({ color: 0xf4f4f2, roughness: 1 }));
+  ceiling.rotation.x = Math.PI / 2; ceiling.position.set(0.5, 2.6, 4.5); scene.add(ceiling);
+  const skirting = new THREE.Mesh(new THREE.BoxGeometry(9, 0.12, 0.015), new THREE.MeshStandardMaterial({ color: 0xf5f3ee, roughness: 0.4 }));
+  skirting.position.set(0.5, 0.06, 0.008); scene.add(skirting);
+
+  // Item
+  const gltf = await loader.loadAsync(modelUrl);
+  const item = gltf.scene;
+  item.traverse((o) => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; } });
+  const nativeBox = new THREE.Box3().setFromObject(item);
+  const size = nativeBox.getSize(new THREE.Vector3());
+  const trueDims = { width_cm: size.x * 100, height_cm: size.y * 100, depth_cm: size.z * 100 };
+
+  const pivot = new THREE.Group();
+  const centre = nativeBox.getCenter(new THREE.Vector3());
+  item.position.set(-centre.x, -nativeBox.min.y, -centre.z);
+  pivot.add(item);
+  pivot.rotation.y = THREE.MathUtils.degToRad(yawDeg);
+  scene.add(pivot);
+  const rotated = new THREE.Box3().setFromObject(pivot);
+  const rSize = rotated.getSize(new THREE.Vector3());
+  // Item stands 25–45 cm in front of the wall, to the right of the door.
+  pivot.position.set(0.45 + rSize.x / 2, 0, 0.25 + rand() * 0.2 + rSize.z / 2);
+
+  const door = makeDoor();
+  door.position.set(-0.55, 0, 0);
+  scene.add(door);
+
+  const sun = new THREE.DirectionalLight(L.color, L.sun);
+  sun.position.set(...L.dir); sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048); sun.shadow.radius = 4; sun.shadow.bias = -0.0005;
+  Object.assign(sun.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4, near: 0.1, far: 15 });
+  scene.add(sun);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x8a6a4a, 0.25));
+
+  // Frame door + item
+  const itemBox = new THREE.Box3().setFromObject(pivot);
+  const doorBox = new THREE.Box3().setFromObject(door);
+  const union = itemBox.clone().union(doorBox);
+  const target = union.getCenter(new THREE.Vector3());
+  const radius = union.getSize(new THREE.Vector3()).length() / 2;
+  const PRESETS = {
+    front: { az: 0, el: 12, fov: 50 },
+    left34: { az: -32, el: 18, fov: 55 },
+    right34: { az: 30, el: 26, fov: 55 },
+  };
+  const P = PRESETS[camPreset];
+  const cam = new THREE.PerspectiveCamera(P.fov, W / H, 0.05, 50);
+  const dist = (radius / Math.sin(THREE.MathUtils.degToRad(P.fov / 2) * 0.92)) * (1.0 + rand() * 0.1);
+  const az = THREE.MathUtils.degToRad(P.az + (rand() - 0.5) * 6), el = THREE.MathUtils.degToRad(P.el);
+  cam.position.set(target.x + dist * Math.sin(az) * Math.cos(el), target.y + dist * Math.sin(el), target.z + dist * Math.cos(az) * Math.cos(el));
+  cam.position.x = Math.min(4.8, Math.max(-3.8, cam.position.x));
+  cam.position.y = Math.min(2.5, cam.position.y);
+  cam.position.z = Math.min(8.8, cam.position.z);
+  cam.lookAt(target);
+  cam.updateMatrixWorld();
+
+  renderer.render(scene, cam);
+
+  // 2D bounding boxes of the item and the door in Gemini's [ymin, xmin, ymax, xmax] 0–1000 format
+  const project = (box) => {
+    let xmin = 1, ymin = 1, xmax = 0, ymax = 0, inFront = true;
+    for (const x of [box.min.x, box.max.x]) for (const y of [box.min.y, box.max.y]) for (const z of [box.min.z, box.max.z]) {
+      const v = new THREE.Vector3(x, y, z).project(cam);
+      if (v.z > 1) inFront = false;
+      const px = (v.x + 1) / 2, py = (1 - v.y) / 2;
+      xmin = Math.min(xmin, px); xmax = Math.max(xmax, px); ymin = Math.min(ymin, py); ymax = Math.max(ymax, py);
+    }
+    const r = (n) => Math.round(n * 1000);
+    return { box: [r(ymin), r(xmin), r(ymax), r(xmax)], inFront };
+  };
+  const itemProj = project(itemBox), doorProj = project(doorBox);
+  const fullyVisible = (b) => b.box.every((n) => n >= 0 && n <= 1000) && b.inFront;
+  return { trueDims, itemBox2d: itemProj.box, doorBox2d: doorProj.box, itemVisible: fullyVisible(itemProj), doorVisible: fullyVisible(doorProj) };
+};
+window.sceneReady = true;
+</script>
+</body>
+</html>

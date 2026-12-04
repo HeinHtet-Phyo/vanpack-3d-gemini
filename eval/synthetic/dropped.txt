@@ -1,0 +1,1 @@
+desk_lamp_arm_01: bbox differs from published size by 50%

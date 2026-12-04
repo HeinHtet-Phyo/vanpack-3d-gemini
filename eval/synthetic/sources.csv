@@ -1,0 +1,31 @@
+model_id,name,item_type,source_url,licence,authors,published_dims_mm
+ArmChair_01,"Arm Chair 01",armchair,https://polyhaven.com/a/ArmChair_01,CC0,"Kirill Sannikov",848x766x1065
+GreenChair_01,"Green Chair 01",armchair,https://polyhaven.com/a/GreenChair_01,CC0,"Kirill Sannikov",673x664x1059
+Sofa_01,"Sofa 01",sofa,https://polyhaven.com/a/Sofa_01,CC0,"Kirill Sannikov",1571x658x797
+Ottoman_01,"Ottoman 01",ottoman,https://polyhaven.com/a/Ottoman_01,CC0,"Caspian Fortune",885x621x624
+dining_chair_02,"Dining Chair 02",chair,https://polyhaven.com/a/dining_chair_02,CC0,"James Ray Cock",434x576x973
+mid_century_lounge_chair,"Mid Century Lounge Chair",armchair,https://polyhaven.com/a/mid_century_lounge_chair,CC0,"Kuutti Siitonen",1009x1190x1169
+plastic_monobloc_chair_01,"Plastic Monobloc Chair 01",chair,https://polyhaven.com/a/plastic_monobloc_chair_01,CC0,"Kuutti Siitonen",642x628x880
+painted_wooden_stool,"Painted Wooden Stool",stool,https://polyhaven.com/a/painted_wooden_stool,CC0,"Kirill Sannikov",385x406x579
+CoffeeTable_01,"Coffee Table 01",table,https://polyhaven.com/a/CoffeeTable_01,CC0,"Fernando Quinn",1540x973x523
+ClassicNightstand_01,"Classic Nightstand 01",cabinet,https://polyhaven.com/a/ClassicNightstand_01,CC0,"Kirill Sannikov",568x424x700
+ClassicConsole_01,"Classic Console 01",table,https://polyhaven.com/a/ClassicConsole_01,CC0,"Kirill Sannikov",1543x589x949
+side_table_01,"Side Table 01",table,https://polyhaven.com/a/side_table_01,CC0,"James Ray Cock",550x450x551
+round_wooden_table_02,"Round Wooden Table 02",table,https://polyhaven.com/a/round_wooden_table_02,CC0,"Ulan Cabanilla",796x796x746
+dining_table,"Dining Table",table,https://polyhaven.com/a/dining_table,CC0,"Aron Łyczek",2256x1390x877
+metal_office_desk,"Metal Office Desk",desk,https://polyhaven.com/a/metal_office_desk,CC0,"Ulan Cabanilla",2000x947x788
+SchoolDesk_01,"School Desk 01",desk,https://polyhaven.com/a/SchoolDesk_01,CC0,"Ethan Place",712x546x883
+Shelf_01,"Shelf 01",shelf,https://polyhaven.com/a/Shelf_01,CC0,"Gabriel Radić",1003x257x2080
+drawer_cabinet,"Drawer Cabinet",cabinet,https://polyhaven.com/a/drawer_cabinet,CC0,"Ulan Cabanilla",1141x488x1881
+painted_wooden_cabinet,"Painted Wooden Cabinet",cabinet,https://polyhaven.com/a/painted_wooden_cabinet,CC0,"Kirill Sannikov",1195x617x1182
+painted_wooden_shelves,"Painted Wooden Shelves",shelf,https://polyhaven.com/a/painted_wooden_shelves,CC0,"Kirill Sannikov",511x367x1125
+modern_wooden_cabinet,"Modern Wooden Cabinet",cabinet,https://polyhaven.com/a/modern_wooden_cabinet,CC0,"Patrik Pangerl",2440x520x680
+old_bed_frame,"Old Bed Frame",bed,https://polyhaven.com/a/old_bed_frame,CC0,"Luca B",905x2002x1201
+Television_01,"Television 01",electronics,https://polyhaven.com/a/Television_01,CC0,"Gabriel Radić",600x471x457
+electric_stove,"Electric Stove",appliance,https://polyhaven.com/a/electric_stove,CC0,"Kuutti Siitonen",503x648x859
+cardboard_box_01,"Cardboard Box 01",box,https://polyhaven.com/a/cardboard_box_01,CC0,"Rahul Chaudhary",387x516x342
+plastic_container,"Plastic Container",box,https://polyhaven.com/a/plastic_container,CC0,"PierreB3D",895x626x430
+ornate_mirror_01,"Ornate Mirror 01",mirror,https://polyhaven.com/a/ornate_mirror_01,CC0,"James Ray Cock",486x26x744
+desk_lamp_arm_01,"Desk Lamp Arm 01",lamp,https://polyhaven.com/a/desk_lamp_arm_01,CC0,"Yann Kervran & Kuutti Siitonen",617x408x879
+GothicCommode_01,"Gothic Commode 01",cabinet,https://polyhaven.com/a/GothicCommode_01,CC0,"Kirill Sannikov",1201x581x1212
+painted_wooden_nightstand,"Painted Wooden Nightstand",cabinet,https://polyhaven.com/a/painted_wooden_nightstand,CC0,"Kirill Sannikov",505x509x616

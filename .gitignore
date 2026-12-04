@@ -7,3 +7,6 @@ coverage/
 .env*
 !.env.example
 .aistudio/
+
+# Synthetic eval: downloaded 3D models (re-fetch with scripts/fetch_models.ts)
+eval/synthetic/models/
