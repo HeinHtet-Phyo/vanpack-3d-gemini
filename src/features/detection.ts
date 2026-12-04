@@ -1,6 +1,6 @@
 /**
  * @license
- * SPDX-License-Identifier: Apache-2.0
+ * SPDX-License-Identifier: MIT
  */
 
 import { GEMINI_CONFIG, logGeminiTelemetry } from '../config/gemini';
