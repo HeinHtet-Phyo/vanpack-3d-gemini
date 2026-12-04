@@ -184,6 +184,39 @@ export function isPlacementCollisionFree(
 }
 
 /**
+ * Checks the stacking rules that involve items ABOVE a candidate, which base-support alone
+ * cannot see because it only looks downwards. Without this, a later item could be slid
+ * underneath an earlier item's overhang (see docs/failure_analysis.md #2).
+ *
+ * Rejects the candidate if:
+ * - it would sit anywhere above a fragile item's footprint, or
+ * - it is fragile and something already placed is above its footprint, or
+ * - it is non-stackable and something already placed rests directly on its top.
+ */
+export function violatesStackingRules(
+  x: number,
+  y: number,
+  z: number,
+  w: number,
+  d: number,
+  h: number,
+  fragile: boolean,
+  canStackOnTop: boolean,
+  placed: PlacedItem[]
+): boolean {
+  for (const p of placed) {
+    const xOverlap = Math.min(x + w, p.x_cm + p.w_cm) - Math.max(x, p.x_cm);
+    const zOverlap = Math.min(z + d, p.z_cm + p.d_cm) - Math.max(z, p.z_cm);
+    if (xOverlap <= 0 || zOverlap <= 0) continue;
+
+    if (p.fragile && y >= p.y_cm + p.h_cm - 0.5) return true;
+    if (fragile && p.y_cm >= y + h - 0.5) return true;
+    if (!canStackOnTop && Math.abs(p.y_cm - (y + h)) < 0.5) return true;
+  }
+  return false;
+}
+
+/**
  * Calculates the exact supported area fraction (0.0 to 1.0) of an item's base footprint.
  * Enforces that items resting directly below must have can_stack_on_top = true and fragile = false.
  *
@@ -393,6 +426,15 @@ export function packVan(
     for (const pt of candidatePoints) {
       for (const orient of orientations) {
         if (!isPlacementCollisionFree(pt.x, pt.y, pt.z, orient.w, orient.d, orient.h, van, placedItems)) {
+          continue;
+        }
+
+        if (
+          violatesStackingRules(
+            pt.x, pt.y, pt.z, orient.w, orient.d, orient.h,
+            instance.fragile, instance.can_stack_on_top, placedItems
+          )
+        ) {
           continue;
         }
 

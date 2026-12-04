@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   packVan,
   calculateBaseSupport,
+  violatesStackingRules,
   getValidOrientations,
 } from '../src/features/packer';
 import { evaluateAllVans, verifyVanPacking } from '../src/features/verifier';
@@ -112,5 +113,23 @@ describe('regression: failure_analysis.md #1 (support zeroed by an unrelated ite
   it('still gives zero support when resting on a non-stackable item', () => {
     const sofa = place('sofa', { x: 0, y: 0, z: 0 }, { w: 50, d: 50, h: 50 }, { can_stack_on_top: false });
     expect(calculateBaseSupport(0, 50, 0, 50, 50, [sofa])).toBe(0);
+  });
+});
+
+describe('regression: failure_analysis.md #2 (item slid under an overhang)', () => {
+  // A shelf overhangs from x=0..50 at y=5; a small non-stackable box would fit under its edge.
+  const shelf = place('shelf', { x: 0, y: 5, z: 0 }, { w: 50, d: 68, h: 5 });
+  it('rejects a non-stackable item that the overhang would rest on', () => {
+    expect(violatesStackingRules(0, 0, 53, 5, 5, 5, false, false, [shelf])).toBe(true);
+  });
+  it('rejects a fragile item with anything above it', () => {
+    expect(violatesStackingRules(0, 0, 53, 5, 5, 5, true, true, [shelf])).toBe(true);
+  });
+  it('allows a stackable item there', () => {
+    expect(violatesStackingRules(0, 0, 53, 5, 5, 5, false, true, [shelf])).toBe(false);
+  });
+  it('rejects placing anything above a fragile item, even from higher up', () => {
+    const lamp = place('lamp', { x: 0, y: 0, z: 0 }, { w: 30, d: 30, h: 40 }, { fragile: true });
+    expect(violatesStackingRules(0, 100, 0, 50, 50, 10, false, true, [lamp])).toBe(true);
   });
 });
