@@ -149,6 +149,7 @@ export function createApp(opts: AppOptions = {}) {
       dailyGeminiCallsRemaining: cap.remaining(),
       dailyGeminiCallsLimit: cap.dailyLimit,
       uptimeSec: Math.round((Date.now() - startedAt) / 1000),
+      trustProxyHops: app.get('trust proxy'),
     });
   });
 
